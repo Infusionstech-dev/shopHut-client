@@ -1,0 +1,55 @@
+.notfound-container {
+  text-align: center;
+
+  .notfound-code {
+    font-size: 10rem;
+    font-weight: bold;
+    color: $primary-color;
+    animation: bounce 2s infinite;
+
+    @include respond(phone) {
+      font-size: 6rem;
+    }
+
+    @include respond(tablet) {
+      font-size: 8rem;
+    }
+
+    @include respond(laptop) {
+      font-size: 9rem;
+    }
+  }
+
+  .notfound-text {
+    font-size: 1.5rem;
+    color: #333;
+    margin-top: 1rem;
+
+    @include respond(phone) {
+      font-size: 1.2rem;
+    }
+
+    @include respond(tablet) {
+      font-size: 1.4rem;
+    }
+  }
+}
+
+@keyframes bounce {
+
+  0%,
+  20%,
+  50%,
+  80%,
+  100% {
+    transform: translateY(0);
+  }
+
+  40% {
+    transform: translateY(-30px);
+  }
+
+  60% {
+    transform: translateY(-15px);
+  }
+}

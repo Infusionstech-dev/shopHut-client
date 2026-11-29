@@ -1,0 +1,263 @@
+@use 'variables' as *;
+
+// Everything is scoped to .wpa (the admin root), so none of this reaches the
+// storefront. The storefront's global reset sets `font-family: Arial !important`
+// on every element and `color: initial !important` on links; the few
+// `!important`s here exist only to win against those.
+
+.wpa {
+    color: $gray-70;
+    font-size: 13px;
+    line-height: 1.4em;
+    background: $gray-2;
+    min-height: 100vh;
+    -webkit-font-smoothing: subpixel-antialiased;
+
+    &,
+    *,
+    *::before,
+    *::after {
+        font-family: $font !important;
+        box-sizing: border-box;
+    }
+
+    code,
+    pre,
+    kbd,
+    textarea.wp-editor-area[spellcheck='false'] {
+        font-family: $mono !important;
+    }
+
+    code {
+        padding: 3px 5px 2px;
+        margin: 0 1px;
+        background: rgba(0, 0, 0, 0.07);
+        font-size: 13px;
+    }
+
+    a {
+        color: $blue-50 !important;
+        text-decoration: none !important;
+        transition-property: border, background, color;
+        transition-duration: 0.05s;
+        transition-timing-function: ease-in-out;
+
+        &:hover,
+        &:active {
+            color: $blue-60 !important;
+        }
+
+        &:focus-visible {
+            box-shadow: 0 0 0 2px $blue-50;
+            outline: 2px solid transparent;
+        }
+    }
+
+    // Links inside running text are underlined, as in WordPress.
+    p a,
+    .description a,
+    .howto a,
+    .notice a {
+        text-decoration: underline !important;
+    }
+
+    p {
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 1em 0;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        color: $gray-90;
+        display: block;
+        font-weight: 600;
+    }
+
+    h1 {
+        font-size: 2em;
+        margin: 0.67em 0;
+    }
+
+    h2 {
+        font-size: 1.3em;
+        margin: 1em 0;
+    }
+
+    h3 {
+        font-size: 1.1em;
+        margin: 1em 0;
+    }
+
+    ul,
+    ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    li {
+        margin-bottom: 0;
+    }
+
+    strong,
+    b {
+        font-weight: 600;
+    }
+
+    img {
+        max-width: 100%;
+    }
+
+    hr {
+        border: 0;
+        border-top: 1px solid $gray-5;
+        border-bottom: 1px solid $gray-0;
+    }
+
+    mark {
+        background: transparent;
+    }
+
+    abbr[title] {
+        text-decoration: none;
+        cursor: help;
+    }
+
+    .screen-reader-text {
+        border: 0;
+        clip: rect(1px, 1px, 1px, 1px);
+        clip-path: inset(50%);
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute !important;
+        width: 1px;
+        word-wrap: normal !important;
+    }
+
+    .clear {
+        clear: both;
+    }
+
+    .alignleft {
+        float: left;
+    }
+
+    .alignright,
+    .right {
+        float: right;
+    }
+
+    .wp-clearfix::after {
+        content: '';
+        display: table;
+        clear: both;
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    .block {
+        display: block;
+    }
+
+    .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .na {
+        color: $gray-20;
+    }
+
+    .wpa-flex {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .wpa-empty {
+        color: $gray-50;
+        margin: 8px 0;
+    }
+
+    .wpa-field-error {
+        color: $red-50;
+        font-size: 12px;
+        margin: 4px 0 0;
+    }
+
+    .wpa-screen-intro {
+        color: $gray-60;
+        max-width: 860px;
+        margin: 8px 0 16px;
+    }
+
+    .wpa-after-notice {
+        margin: -8px 0 12px;
+    }
+
+    .wpa-tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 6px;
+        border-radius: 3px;
+        background: $gray-2;
+        color: $gray-60;
+        font-size: 11px;
+        font-weight: 400;
+        line-height: 18px;
+        vertical-align: middle;
+    }
+
+    .wpa-thumb {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        overflow: hidden;
+        background: $gray-2;
+        border: 1px solid $gray-5;
+        border-radius: 2px;
+        color: $gray-20;
+        font-size: 16px;
+        vertical-align: middle;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        &.round {
+            border-radius: 50%;
+        }
+    }
+
+    .wpa-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        border-radius: 50%;
+        background: $gray-50;
+        color: #fff;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.02em;
+    }
+
+    .is-loading {
+        opacity: 0.55;
+        transition: opacity 0.15s;
+    }
+}
+
+body.wpa-modal-open {
+    overflow: hidden;
+}

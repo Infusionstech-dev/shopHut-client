@@ -1,0 +1,25 @@
+*,
+*::after,
+*::before {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Arial', sans-serif !important;
+}
+
+// html {
+//   font-size: 62.5%; /* 1rem = 10px */
+
+//   @include respond(tablet) {
+//     font-size: 56.3%; /* 1rem = 9px */
+//   }
+
+//   @include respond(phone) {
+//     font-size: 50%; /* 1rem = 8px */
+//   }
+// }
+
+a{
+  text-decoration: none !important;
+  color: initial !important;
+}

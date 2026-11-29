@@ -1,0 +1,43 @@
+// WordPress admin palette (WP 6 "Default" color scheme) and type.
+
+$gray-0: #f6f7f7;
+$gray-2: #f0f0f1;
+$gray-5: #dcdcde;
+$gray-10: #c3c4c7;
+$gray-20: #a7aaad;
+$gray-30: #8c8f94;
+$gray-40: #787c82;
+$gray-50: #646970;
+$gray-60: #50575e;
+$gray-70: #3c434a;
+$gray-80: #2c3338;
+$gray-90: #1d2327;
+
+$blue-0: #f0f6fc;
+$blue-5: #c5d9ed;
+$blue-30: #72aee6;
+$blue-50: #2271b1;
+$blue-60: #135e96;
+$blue-70: #0a4b78;
+
+$red-0: #fcf0f1;
+$red-50: #d63638;
+$red-60: #b32d2e;
+$green-0: #edfaef;
+$green-40: #00a32a;
+$green-50: #008a20;
+$yellow-0: #fcf9e8;
+$yellow-30: #dba617;
+$yellow-50: #996800;
+
+$font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
+$mono: Consolas, Monaco, monospace;
+
+$menu-width: 160px;
+$menu-folded: 36px;
+$bar-height: 32px;
+$bar-height-mobile: 46px;
+
+// WordPress breakpoints.
+$fold: 960px;
+$mobile: 782px;

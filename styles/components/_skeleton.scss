@@ -1,0 +1,223 @@
+.skeleton {
+    &__card-container {
+        display: flex;
+        flex-direction: column;
+        border-radius: 4px;
+        background: #e0e0e0;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        margin: 10px;
+        position: relative;
+
+        .skeleton__shimmer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0) 100%);
+            background: -webkit-linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0) 100%);
+            animation: shimmer 1.5s infinite;
+            -webkit-animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+
+        @-webkit-keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+
+        @include respond(tablet) {
+            margin: 5px;
+        }
+
+        @include respond(phone) {
+            margin: 2px;
+        }
+    }
+
+    &__figure {
+        width: 100%;
+        height: 200px;
+        background: #c4c4c4;
+        position: relative;
+
+        @include respond(laptop) {
+            height: 180px;
+        }
+
+        @include respond(tablet) {
+            height: 150px;
+        }
+
+        @include respond(phone) {
+            height: 120px;
+        }
+
+        @include respond(mini) {
+            height: 100px;
+        }
+    }
+
+    &__title-container {
+        padding: 16px;
+        background: #c4c4c4;
+
+        @include respond(laptop) {
+            padding: 14px;
+        }
+
+        @include respond(tablet) {
+            padding: 12px;
+        }
+
+        @include respond(phone) {
+            padding: 10px;
+        }
+
+        @include respond(mini) {
+            padding: 8px;
+        }
+    }
+
+    &__title {
+        width: 60%;
+        height: 20px;
+        background: #e0e0e0;
+        margin-bottom: 8px;
+
+        @include respond(tablet) {
+            width: 50%;
+            height: 18px;
+        }
+
+        @include respond(phone) {
+            width: 40%;
+            height: 16px;
+        }
+
+        @include respond(mini) {
+            width: 100%;
+            height: 14px;
+        }
+    }
+
+    &__rating_and_duration-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+
+        .skeleton__rating {
+            width: 80px;
+            height: 20px;
+            background: #e0e0e0;
+
+            @include respond(tablet) {
+                width: 70px;
+                height: 18px;
+            }
+
+            @include respond(phone) {
+                width: 60px;
+                height: 16px;
+            }
+
+            @include respond(mini) {
+                width: 50px;
+                height: 14px;
+            }
+        }
+
+        .skeleton__duration {
+            display: flex;
+            align-items: center;
+
+            .skeleton__icon {
+                width: 16px;
+                height: 16px;
+                background: #c4c4c4;
+                margin-right: 8px;
+
+                @include respond(tablet) {
+                    width: 14px;
+                    height: 14px;
+                }
+
+                @include respond(phone) {
+                    width: 12px;
+                    height: 12px;
+                }
+
+                @include respond(mini) {
+                    width: 10px;
+                    height: 10px;
+                }
+            }
+
+            .skeleton__text {
+                width: 40px;
+                height: 20px;
+                background: #e0e0e0;
+
+                @include respond(tablet) {
+                    width: 35px;
+                    height: 18px;
+                }
+
+                @include respond(phone) {
+                    width: 30px;
+                    height: 16px;
+                }
+
+                @include respond(mini) {
+                    width: 25px;
+                    height: 14px;
+                }
+            }
+        }
+    }
+
+    &__genre-container {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 16px;
+        background: #c4c4c4;
+
+        .skeleton__genre {
+            width: 60px;
+            height: 20px;
+            background: #e0e0e0;
+            margin-right: 8px;
+
+            @include respond(tablet) {
+                width: 50px;
+                height: 18px;
+            }
+
+            @include respond(phone) {
+                width: 40px;
+                height: 16px;
+            }
+
+            @include respond(mini) {
+                width: 30px;
+                height: 14px;
+            }
+        }
+    }
+}

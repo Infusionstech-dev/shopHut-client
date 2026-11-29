@@ -1,0 +1,76 @@
+// The coupon field in the checkout summaries (components/utils/CouponBox.jsx).
+.coupon-box {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 10px;
+
+    input {
+        flex: 1;
+        min-width: 0;
+        height: 38px;
+        padding: 0 12px;
+        border: 1px solid #d9d9d9;
+        border-radius: 8px;
+        font-size: 14px;
+        letter-spacing: 0.04em;
+        outline: none;
+
+        &:focus {
+            border-color: #000;
+        }
+    }
+
+    button {
+        height: 38px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        background: #000;
+        color: #fff;
+        font-size: 14px;
+        cursor: pointer;
+
+        &:disabled {
+            background: rgba(0, 0, 0, 0.3);
+            cursor: not-allowed;
+        }
+    }
+
+    &--applied {
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        border: 1px dashed #2dbf74;
+        border-radius: 8px;
+        background: #eefaf4;
+
+        strong {
+            color: #1f8a53;
+            letter-spacing: 0.04em;
+        }
+
+        em {
+            flex: 1;
+            color: #555;
+            font-size: 13px;
+            font-style: normal;
+        }
+
+        button {
+            height: auto;
+            padding: 0;
+            background: none;
+            color: #c0392b;
+            font-size: 13px;
+            text-decoration: underline;
+        }
+    }
+}
+
+// A divider row in the summary grid, independent of its position.
+.summary-divider {
+    grid-column: span 2;
+    height: 1px;
+    background-color: #ddd;
+}

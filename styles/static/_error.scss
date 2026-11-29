@@ -1,0 +1,99 @@
+.error-container {
+  text-align: center;
+}
+
+.error-title {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  color: $primary-color;
+
+  @include respond(mini) {
+    font-size: 2.5rem;
+  }
+
+  @include respond(phone) {
+    font-size: 3rem;
+  }
+
+  @include respond(tablet) {
+    font-size: 3.5rem;
+  }
+
+  @include respond(custom) {
+    font-size: 3.8rem;
+  }
+
+  @include respond(laptop) {
+    font-size: 4rem;
+  }
+}
+
+.error-message {
+  font-size: 1.5rem;
+  color: #333;
+  margin-bottom: 2rem;
+
+  @include respond(mini) {
+    font-size: 1rem;
+  }
+
+  @include respond(phone) {
+    font-size: 1.2rem;
+  }
+
+  @include respond(tablet) {
+    font-size: 1.3rem;
+  }
+
+  @include respond(custom) {
+    font-size: 1.4rem;
+  }
+
+  @include respond(laptop) {
+    font-size: 1.5rem;
+  }
+}
+
+.bounce-animation {
+  font-size: 3rem;
+  animation: bounce 1.5s infinite;
+
+  @include respond(mini) {
+    font-size: 2rem;
+  }
+
+  @include respond(phone) {
+    font-size: 2.2rem;
+  }
+
+  @include respond(tablet) {
+    font-size: 2.5rem;
+  }
+
+  @include respond(custom) {
+    font-size: 2.8rem;
+  }
+
+  @include respond(laptop) {
+    font-size: 3rem;
+  }
+}
+
+@keyframes bounce {
+
+  0%,
+  20%,
+  50%,
+  80%,
+  100% {
+    transform: translateY(0);
+  }
+
+  40% {
+    transform: translateY(-30px);
+  }
+
+  60% {
+    transform: translateY(-15px);
+  }
+}

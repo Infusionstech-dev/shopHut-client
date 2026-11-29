@@ -1,0 +1,62 @@
+
+
+export function calculateDiscount(sellingPrice, offeredPrice) {
+    if (sellingPrice <= 0) throw new Error("Invalid selling price");
+    return Math.round(((sellingPrice - offeredPrice) / sellingPrice) * 100);
+}
+
+
+export const formatDate = (dateString) => {
+    const date = new Date(dateString);
+
+    const options = { year: 'numeric', month: 'short', day: 'numeric' };
+    return date.toLocaleDateString('en-US', options);
+};
+
+export const getLocalToken = () => {
+    const tokenKey = "user_token";
+    let token = localStorage.getItem(tokenKey);
+  
+    if (!token) {
+      const generateRandomToken = () => {
+        const part1 = Math.random().toString(36).substring(2, 12);
+        const part2 = Math.random().toString(36).substring(2, 8);
+        return `${part1}.${part2}`;
+      };
+  
+      token = generateRandomToken();
+      localStorage.setItem(tokenKey, token);
+    }
+  
+    return token;
+  };
+  
+
+  export function numberFormat(number) {
+    return number?.toString()?.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+
+  export const addDaysAndFormat = (dateString, daysToAdd) => {
+    const date = new Date(dateString);
+    date.setDate(date.getDate() + daysToAdd);
+
+    const options = { year: "numeric", month: "short", day: "2-digit" };
+    return date.toLocaleDateString("en-US", options);
+  };
+
+  // Days from ordering to delivery used for the estimates on the product and tracking pages.
+  export const DELIVERY_DAYS = 4;
+
+  // Order steps, in the order of the backend's status numbers (1-5).
+  export const ORDER_STEPS = ['Pending', 'Confirmed', 'Picked up', 'On the way', 'Delivered'];
+
+  export const orderStatusLabel = (order) =>
+    order?.cancelled ? 'Cancelled' : ORDER_STEPS[(order?.status || 1) - 1] || 'Pending';
+
+  // Sums of prices can pick up floating point noise (0.1 + 0.2); round them for display.
+  export const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
+
+  // For text placed in HTML built by hand (the printed invoice).
+  export const escapeHtml = (value) =>
+    String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -1,0 +1,318 @@
+.category-container {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 15px;
+    margin: 30px auto;
+
+    @include respond(big) {
+        grid-template-columns: repeat(5, 1fr);
+    }
+
+    @include respond(1200) {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    @include respond(custom) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    @include respond(tablet) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    a {
+        display: inline-flex;
+        flex-direction: column;
+        max-width: 268px;
+        max-height: 278px;
+        align-items: center;
+        justify-content: center;
+        row-gap: 12px;
+        text-decoration: none;
+        color: transparent;
+        cursor: pointer;
+
+        img {
+            width: 70%;
+            height: 70%;
+            object-fit: contain;
+        }
+    }
+}
+
+.no-product-found-container {
+    padding: 20px 0;
+    p {
+        border-radius: 10px;
+        padding: 15px 15px;
+        background: #cce5ff;
+        color: #35628e;
+        font-size: 15px;
+    }
+}
+
+.breadcrumb-container{
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    column-gap: 4px;
+    font-size: 15px;
+    margin: 15px auto 0px auto;
+
+    a{
+        color: black;
+        text-decoration: none;
+    }
+    span{
+        color: #888;
+    }
+    .icon-right{
+        font-size: 18px;
+
+        &::before{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
+}
+
+
+.about-container{
+    .about-inner-container{
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        row-gap: 25px;
+        padding: 40px 0;
+
+        h4{
+            font-size: 2.2rem;
+            color: #333;
+        }
+
+        p{
+            font-size: 1.7rem;
+            line-height: 25px;
+            color: #333;
+        }
+    }
+}
+
+.faq-container{
+    .faq-inner-container{
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        row-gap: 25px;
+        padding: 40px 0;
+
+        h4{
+            font-size: 2.2rem;
+            color: #333;
+        }
+
+        p{
+            font-size: 1.7rem;
+            line-height: 25px;
+            color: #333;
+        }
+    }
+}
+
+.help-container{
+    .help-inner-container{
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        row-gap: 25px;
+        padding: 40px 0;
+
+        .help-title{
+            font-size: 1.9rem;
+        }
+
+        p{
+            font-size: 1.7rem;
+            line-height: 25px;
+            color: #333;
+        }
+        b{
+            color: red;
+        }
+    }
+}
+
+
+.refund-policy-container{
+    .refund-policy-inner-container{
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        row-gap: 25px;
+        padding: 40px 0;
+
+        h4{
+            font-size: 2.2rem;
+            color: #333;
+        }
+
+        p{
+            font-size: 1.7rem;
+            line-height: 25px;
+            color: #333;
+        }
+        strong{
+            color: rgb(0, 102, 204);
+        }
+    }
+}
+
+
+.sitemap-container{
+    .sitemap-inner-container{
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        row-gap: 25px;
+        padding: 40px 0;
+
+        h4{
+            font-size: 2.5rem;
+            color: #333;
+        }
+
+        p{
+            font-size: 1.7rem;
+            line-height: 30px;
+            color: #333;
+        }
+    }
+}
+
+
+.contact-container{
+    .contact-title{
+        display: flex;
+        flex-direction: column;
+        row-gap: 10px;
+        h5{
+            font-size: 4rem;
+            color: red;
+        }
+        p{
+            font-size: 1.8rem;
+        }
+    }
+
+    .contact-form-container{
+        display: flex;
+        column-gap: 15px;
+        align-items: flex-start;
+        margin-top: 25px;
+
+        @include respond(custom){
+            flex-direction: column-reverse;
+            row-gap: 15px;
+        }
+
+        .contact-form{
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 25px;
+
+            input{
+                height: 44px;
+            }
+        }
+        .contact-address{
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+
+            @include respond(custom){
+                width: 100%;
+            }
+        }
+    }
+}
+
+
+.track-order-container{
+    .contact-title{
+        display: flex;
+        flex-direction: column;
+        row-gap: 10px;
+        margin-top: 25px;
+        h5{
+            font-size: 4rem;
+            color: red;
+
+            @include respond(1000){
+                font-size: 3rem;
+            }
+            @include respond(tablet){
+                font-size: 2.5rem;
+            }
+            @include respond(phone){
+                font-size: 2rem;
+            }
+        }
+        p{
+            font-size: 1.8rem;
+
+            @include respond(tablet){
+                font-size: 1.4rem;
+            }
+            @include respond(phone){
+                font-size: 1rem;
+            }
+        }
+    }
+    .track-order-form-container{
+        display: grid;
+        column-gap: 15px;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 25px;
+        place-items: center;
+
+        @include respond(custom){
+            grid-template-columns: 1fr;
+            width: 80%;
+        }
+        @include respond(phone){
+            grid-template-columns: 1fr;
+            width: 100%;
+        }
+        
+        .track-oder-form{
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 35px 30px;
+
+            h5{
+                margin-bottom: 20px;
+            }
+
+            input{
+                height: 44px;
+            }
+        }
+        .order-track-img{
+            display: grid;
+            place-items: center;
+            img{
+                width: 70%;
+            }
+            @include respond(custom){
+                display: none;
+            }
+        }
+    }
+}

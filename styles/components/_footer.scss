@@ -1,0 +1,85 @@
+.footer-container{
+    a{
+        color: white !important;
+    }
+    display: flex;
+    flex-direction: column;
+
+    .footer-logo-container{
+        background-color: white;
+        padding-top: 90px;
+
+        & > div:first-child{
+            height: 60px;
+            width: auto;
+            text-align: center;
+            padding-bottom: 15px;
+    
+            img{
+                width: auto;
+                height: 100%;
+            }
+        }
+    
+        & > div:nth-child(2){
+            height: 50px;
+            width: auto;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-top: 1px solid #ddd;
+    
+            img{
+                width: auto;
+                height: 20px;
+            }
+        }
+    }
+
+    .footer-container-fluid{
+        padding-top: 30px;
+
+        .footer-container{
+            width: 65%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            color: #fff;
+            padding-bottom: 30px;
+
+            @include respond(custom){
+                grid-template-columns: repeat(2, 1fr);
+                row-gap: 25px;
+                width: 80%;
+            }
+            @include respond(tablet){
+                grid-template-columns: repeat(1, 1fr);
+                row-gap: 25px;
+                width: 90%;
+            }
+
+            div{
+                display: flex;
+                flex-direction: column;
+                row-gap: 8px;
+
+                h5{
+                    font-size: 16px;
+                    margin-bottom: 10px;
+                }
+                a{
+                    font-size: 16px;
+                    color: #fff;
+                    text-decoration: none;
+                }
+            }
+        }
+        p{
+            text-align: center;
+            color: white;
+            font-size: 16px;
+            margin-top: 10px;
+            padding-bottom: 15px;
+        }
+    }
+}
