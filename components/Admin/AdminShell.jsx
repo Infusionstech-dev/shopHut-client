@@ -10,7 +10,7 @@ import {
     PlusOutlined,
     ShoppingCartOutlined,
 } from '@ant-design/icons';
-import { STOREFRONT_DEMO_MODE, api, setUnauthorizedHandler, tokenStore } from './lib/api';
+import { api, setUnauthorizedHandler, tokenStore } from './lib/api';
 import { initials, setSiteTimeZone } from './lib/format';
 import { AdminContext, useStoredState } from './lib/hooks';
 import { visibleMenu } from './lib/menu';
@@ -299,15 +299,6 @@ const AdminShell = ({ children }) => {
                 <div id="wpcontent">
                     <div id="wpbody" role="main">
                         <div id="wpbody-content">
-                            {STOREFRONT_DEMO_MODE && (
-                                <Notice type="warning">
-                                    <p>
-                                        <strong>The storefront is in demo mode</strong> (<code>NEXT_PUBLIC_USE_MOCK=true</code>), so it shows
-                                        sample data instead of this store. Changes you make here are saved, but will appear in the shop only
-                                        after you set <code>NEXT_PUBLIC_USE_MOCK=false</code> and restart it.
-                                    </p>
-                                </Notice>
-                            )}
                             {children}
                             <div className="clear" />
                         </div>

@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="570" height="430" viewBox="0 0 570 430">
-  <defs><linearGradient id="side2svg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C2D12"/><stop offset="1" stop-color="#EA580C"/></linearGradient></defs>
-  <rect width="570" height="430" fill="url(#side2svg)"/>
-  <circle cx="285" cy="292.40000000000003" r="103.2" fill="#ffffff" opacity="0.12"/>
-  <text x="285" y="292.40000000000003" font-size="129" text-anchor="middle" dominant-baseline="central">🏠</text>
-  <text x="285" y="111.8" font-family="Poppins, 'Helvetica Neue', Arial, sans-serif" font-size="55" font-weight="700" fill="#ffffff" text-anchor="middle">Home Essentials</text>
-  <text x="285" y="177.35" font-family="Poppins, 'Helvetica Neue', Arial, sans-serif" font-size="32" fill="#ffffff" opacity="0.9" text-anchor="middle">From ৳490</text>
-  
-</svg>

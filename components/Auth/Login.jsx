@@ -1,10 +1,9 @@
 'use client';
 
-import { API_URL, NAME, USE_MOCK } from '@/constant/apiEndpoint';
-import { DEMO_CREDENTIALS } from '@/mock/api';
+import { API_URL, NAME } from '@/constant/apiEndpoint';
 import { useAppContext } from '@/context/AppContext';
 import { GoogleOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
-import { Alert, Button, Col, Form, Input, message, Row, Typography } from 'antd';
+import { Button, Col, Form, Input, message, Row, Typography } from 'antd';
 import axios from 'axios';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -69,16 +68,6 @@ const Login = () => {
                 <Typography.Title level={4} style={{ textAlign: 'center', marginBottom: '15px' }}>
                     Welcome to {NAME}
                 </Typography.Title>
-                {
-                    USE_MOCK ?
-                        <Alert
-                            type='info'
-                            showIcon
-                            style={{ marginBottom: '15px' }}
-                            message={<span>Demo account: <b>{DEMO_CREDENTIALS.email}</b> / <b>{DEMO_CREDENTIALS.password}</b></span>}
-                            action={<Button size='small' onClick={() => form.setFieldsValue(DEMO_CREDENTIALS)}>Fill</Button>}
-                        /> : ''
-                }
                 <Form layout='vertical' form={form} onFinish={onLoginHandler}>
                     <Row>
                         <Col span={24}>
