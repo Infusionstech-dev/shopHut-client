@@ -11,7 +11,7 @@ import { formatDate } from '@/utils/helper';
 
 const FollowingStores = () => {
     const router = useRouter();
-    const { isLoggedIn } = useAppContext();
+    const { isLoggedIn, authReady } = useAppContext();
     const [stores, setStores] = useState([]);
     const [loading, setLoading] = useState(false);
 
@@ -19,19 +19,14 @@ const FollowingStores = () => {
         const fetchFollowingStores = async () => {
             try {
                 setLoading(true);
-                const token = localStorage.getItem('token');
-                if (!token) {
+                if (!authReady) return;
+                if (!isLoggedIn) {
                     message.error('You are not logged in. Redirecting to login.');
                     router.push('/login');
                     return;
                 }
 
-                const response = await axios.get(
-                    `${API_URL}user/store/following-list`,
-                    {
-                        headers: { Authorization: `Bearer ${token}` },
-                    }
-                );
+                const response = await axios.get(`${API_URL}user/store/following-list`);
 
                 if (response?.data?.success) {
                     setStores(response.data.data || []);
@@ -48,7 +43,7 @@ const FollowingStores = () => {
         };
 
         fetchFollowingStores();
-    }, [router, isLoggedIn]);
+    }, [router, isLoggedIn, authReady]);
 
     return (
         <Card title="Following Stores">

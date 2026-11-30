@@ -14,33 +14,19 @@ import Loading from '@/app/loading';
 import ErrorPage from '@/app/error';
 
 const Navbar = () => {
-  const { isLoggedIn, fetchCartCount, commonData } = useAppContext();
+  const { isLoggedIn, authReady, signOutUser, commonData } = useAppContext();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
 
+  // Revokes this browser's session (auth/logout) and forgets the access token. Always works on this
+  // side, even if the server cannot be reached.
   const logoutHandler = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-  
-      const response = await axios.get(`${API_URL}user/logout`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-  
-      if (response?.data?.status === 200) {
-        message.success('Logout successful!');
-        localStorage.removeItem('token');
-        localStorage.removeItem('wishlist');
-        fetchCartCount();
-        router.push('/');
-      } else {
-        message.error(response?.data?.message || 'Logout failed. Please try again.');
-      }
-    } catch (error) {
-      message.error(
-        error.response?.data?.message || 'Something went wrong. Please try again.'
-      );
+      await signOutUser();
+      message.success('Logout successful!');
+      router.push('/');
     } finally {
       setLoading(false);
     }
@@ -115,7 +101,8 @@ const Navbar = () => {
         onClick={logoutHandler}
       >Logout</Typography.Text>,
       icon: <LogoutOutlined />,
-      isHide: isLoggedIn ? false : true
+      // Neither Logout nor Log In until the first refresh has said who is signed in.
+      isHide: !authReady || !isLoggedIn
     },
     {
       key: '7',
@@ -127,7 +114,7 @@ const Navbar = () => {
           width: '100%'
         }}
       >Log In</Button>,
-      isHide: isLoggedIn ? true : false
+      isHide: !authReady || isLoggedIn
     }
   ].filter(itm => !itm?.isHide).map(({ isHide, ...itm }) => itm)
 

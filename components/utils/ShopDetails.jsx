@@ -9,6 +9,7 @@ import ProductCard from '../common/ProductCard';
 import NoProduct from '../common/NoProduct';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { formatDate } from '@/utils/helper';
+import { useAppContext } from '@/context/AppContext';
 
 const items = [
     {
@@ -34,6 +35,7 @@ const items = [
 ];
 
 const ShopDetails = () => {
+    const { isLoggedIn } = useAppContext();
     const [sortbyForm] = Form.useForm();
     const [shopDetails, setShopDetails] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -87,17 +89,17 @@ const ShopDetails = () => {
         setShopDetails(data?.data);
     };
 
+    // Again once the customer is known to be signed in: `following` is only true for them.
     useEffect(() => {
         if(slug){
             fetchData();
         }
-    }, [slug]);
+    }, [slug, isLoggedIn]);
 
     const followStoreHandler = async (storeId) => {
         try {
             setLoading(true);
-            const token = localStorage.getItem('token');
-            if (!token) {
+            if (!isLoggedIn) {
                 message.error('Please login first');
                 return;
             }

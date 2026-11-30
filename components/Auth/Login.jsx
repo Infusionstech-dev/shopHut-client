@@ -3,7 +3,6 @@
 import { API_URL, NAME, USE_MOCK } from '@/constant/apiEndpoint';
 import { DEMO_CREDENTIALS } from '@/mock/api';
 import { useAppContext } from '@/context/AppContext';
-import { getLocalToken } from '@/utils/helper';
 import { GoogleOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { Alert, Button, Col, Form, Input, message, Row, Typography } from 'antd';
 import axios from 'axios';
@@ -15,37 +14,25 @@ import { handleSocialLogin } from './SocialLoginHandler';
 const Login = () => {
 
     const [form] = Form.useForm();
-    const { isLoggedIn, commonData } = useAppContext();
+    const { isLoggedIn, authReady, signIn, commonData } = useAppContext();
     const [loading, setLoading] = useState(false);
     const router = useRouter();
-    const { fetchCartCount } = useAppContext();
 
     const onLoginHandler = async (values) => {
         setLoading(true);
         try {
-            const response = await axios.post(
-                `${API_URL}user/signin`,
-                {
-                    ...values,
-                    user_token: getLocalToken()
-                },
-                {
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-            
-            if(response?.data?.status === 200){
+            // Answers { accessToken, user } and sets the refresh cookie. The guest token goes with it
+            // (X-User-Token), so orders placed as a guest on this browser join the account.
+            const response = await axios.post(`${API_URL}auth/signin`, {
+                email: values?.email,
+                password: values?.password,
+            });
+
+            if (response?.data?.success) {
                 message.success('Login successful!');
                 form.resetFields();
-                localStorage.setItem('token',response?.data?.data?.token)
+                signIn(response.data.data);
                 router.push('/');
-
-                setTimeout(() => {
-                    fetchCartCount();
-                }, 0);
-                
             } else {
                 message.warning(response?.data?.message)
             }
@@ -58,12 +45,13 @@ const Login = () => {
             setLoading(false);
         }
     };
-    
+
+    // Already signed in (known once the first refresh has answered): nothing to do here.
     useEffect(()=> {
-        if(isLoggedIn){
+        if(authReady && isLoggedIn){
             router.push('/')
         }
-    },[router])
+    },[authReady, isLoggedIn, router])
 
     // The backend sends the browser back here when Google login fails.
     useEffect(() => {

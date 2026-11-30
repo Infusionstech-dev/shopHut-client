@@ -12,38 +12,27 @@ const MyProfile = () => {
     const [form] = Form.useForm();
     const [passForm] = Form.useForm();
     const router = useRouter();
-    const { isLoggedIn, userData, setIsLoggedIn, setUserData, fetchCartCount } = useAppContext();
+    const { isLoggedIn, authReady, userData, setUserData, signIn, signOutUser } = useAppContext();
     const [loading, setLoading] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
+    // Only for a signed-in customer; known once the first refresh has answered.
     useEffect(() => {
-        if (!localStorage.getItem('token')) {
+        if (authReady && !isLoggedIn) {
             router.push('/login');
         }
-    }, [router, isLoggedIn]);
+    }, [authReady, isLoggedIn, router]);
 
     useEffect(()=>{
         form.setFieldsValue({...userData})
     },[router, userData])
 
-    
+    // The access token goes with every request (context/AppContext.js); an expired one is renewed
+    // there, once, before the request is repeated.
     const finishHandler = async (val) => {
-        
       try {
         setLoading(true);
-    
-        const token = localStorage.getItem('token');
-        if (!token) {
-          router.push('/login');
-          return;
-        }
-    
-        const headers = {
-          Authorization: `Bearer ${token}`,
-        };
-    
-        const response = await axios.post(`${API_URL}user/update-profile`, { name: val?.name }, { headers });
-    
+        const response = await axios.post(`${API_URL}user/update-profile`, { name: val?.name });
         if(response?.data?.success){
             message.success(response?.data?.message);
             setUserData((prev) => ({ ...prev, name: response?.data?.data?.name }));
@@ -58,49 +47,23 @@ const MyProfile = () => {
   const logoutHandler = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-  
-      const response = await axios.get(`${API_URL}user/logout`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-  
-      if (response?.data?.status === 200) {
-        message.success('Logout successful!');
-        localStorage.removeItem('token');
-        localStorage.removeItem('wishlist');
-        fetchCartCount();
-        router.push('/');
-      } else {
-        message.error(response?.data?.message || 'Logout failed. Please try again.');
-      }
-    } catch (error) {
-      message.error(
-        error.response?.data?.message || 'Something went wrong. Please try again.'
-      );
+      await signOutUser();
+      message.success('Logout successful!');
+      router.push('/');
     } finally {
       setLoading(false);
     }
   };
 
+  // Deletes the account and every session of it on the server; this browser is then a guest.
   const handleDelete = async () => {
     setDeleteLoading(true);
-  
     try {
-      const token = localStorage.getItem('token');
-  
-      if (!token) {
-        message.error('You are not logged in. Redirecting to login.');
-        logoutHandler();
-        return;
-      }
-  
-      const response = await axios.post(`${API_URL}user/delete`, {}, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-  
+      const response = await axios.post(`${API_URL}user/delete`);
       if (response?.data?.success) {
         message.success(response.data.message || 'Account deleted successfully.');
-        logoutHandler();
+        await signOutUser();
+        router.push('/');
       } else {
         message.error(response?.data?.message || 'Deletion failed. Please try again.');
       }
@@ -112,30 +75,17 @@ const MyProfile = () => {
       setDeleteLoading(false);
     }
   };
-  
-  
+
+  // The other devices are signed out; this browser stays signed in with the new session the
+  // answer carries ({ accessToken, user } and a new refresh cookie).
   const passwordChangeHandler = async (val) => {
     try {
       setLoading(true);
-  
-      const token = localStorage.getItem('token');
-      if (!token) {
-        router.push('/login');
-        return;
-      }
-  
-      const headers = {
-        Authorization: `Bearer ${token}`,
-      };
-  
-      const response = await axios.post(`${API_URL}user/update-user-password`, { currentPassword: val?.currentPassword, newPassword: val?.newPassword }, { headers });
-  
+      const response = await axios.post(`${API_URL}user/update-user-password`, { currentPassword: val?.currentPassword, newPassword: val?.newPassword });
       if(response?.data?.success){
           message.success(response?.data?.message);
           passForm.resetFields();
-          setIsLoggedIn(false);
-          localStorage.removeItem('token');
-          router.push('/login')
+          signIn(response.data.data);
       }
     } catch (error) {
       message.error(error?.response?.data?.message || 'Could not update your password. Please try again.');

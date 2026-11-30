@@ -19,7 +19,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
     const [loading, setLoading] = useState(false);
     const [wishlistLoading, setWishlistLoading] = useState(false);
     const router = useRouter();
-    const { fetchCartCount, wishList, setWishList } = useAppContext();
+    const { fetchCartCount, wishList, setWishList, isLoggedIn } = useAppContext();
     const [isExpanded, setIsExpanded] = useState(false);
     const [zoomData, setZoomData] = useState({
         isZoomed: false,
@@ -275,8 +275,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
 
         setWishlistLoading(true)
         try {
-            const token = localStorage.getItem('token');
-            if (!token) {
+            if (!isLoggedIn) {
                 message.error('You are not logged in. Please log in to add items to your wishlist.');
                 return;
             }

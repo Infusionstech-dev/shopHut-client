@@ -18,34 +18,29 @@ const Register = () => {
     const [isSuccess, setIsSuccess] = useState(false);
     // const [email, setEmail] = useState(null);
     const router = useRouter();
-    const { isLoggedIn, commonData, fetchCartCount } = useAppContext();
+    const { isLoggedIn, authReady, signIn, commonData } = useAppContext();
 
     const finishHandler = async (values) => {
         setLoading(true);
         try {
-            const response = await axios.post(
-                `${API_URL}user/signup`,
-                values,
-                {
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
+            const response = await axios.post(`${API_URL}auth/signup`, {
+                name: values?.name,
+                email: values?.email,
+                password: values?.password,
+                confirmPassword: values?.confirm_password,
+            });
 
-            // With email verification off, the backend creates the account
-            // straight away and returns a login token, like user/signin.
-            if (response?.data?.status === 200 && response?.data?.data?.token) {
+            // With email verification off, the backend creates the account straight away and
+            // answers { accessToken, user } with the refresh cookie, like auth/signin. Otherwise it
+            // emails a code (data: null) and the account is created by auth/verify.
+            if (response?.data?.success && response?.data?.data?.accessToken) {
                 message.success('Account created!');
                 form.resetFields();
-                localStorage.setItem('token', response.data.data.token);
+                signIn(response.data.data);
                 router.push('/');
-                setTimeout(() => {
-                    fetchCartCount();
-                }, 0);
-            } else if (response?.data?.status === 200) {
+            } else if (response?.data?.success) {
                 setIsCodeOption(true);
-                message.success('Registration successful!');
+                message.success(response?.data?.message || 'Registration successful!');
             }else{
                 message.success(response?.data?.message)
             }
@@ -69,20 +64,15 @@ const Register = () => {
             
             
     
-            const response = await axios.post(
-                `${API_URL}user/verify`,
-                values,
-                {
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-    
-            if (response?.data?.data?.email) {
+            // Checks the code, creates the account and signs it in: { accessToken, user } and the
+            // refresh cookie.
+            const response = await axios.post(`${API_URL}auth/verify`, values);
+
+            if (response?.data?.success && response?.data?.data?.accessToken) {
                 setIsCodeOption(false);
-                setIsSuccess(true);
-                message.success('Verification successful!');
+                message.success('Verification successful! You are now signed in.');
+                signIn(response.data.data);
+                router.push('/');
             } else {
                 message.error(response?.data?.message || 'Verification failed.');
             }
@@ -99,13 +89,14 @@ const Register = () => {
     };
     
 
+    // Already signed in (known once the first refresh has answered): nothing to do here.
     useEffect(() => {
-        if(isLoggedIn){
+        if(authReady && isLoggedIn){
             router.push('/')
         }
+    }, [authReady, isLoggedIn, router])
 
-        return () => setIsCodeOption(false)
-    }, [])
+    useEffect(() => () => setIsCodeOption(false), [])
 
     return (
         <div className='auth-container'>

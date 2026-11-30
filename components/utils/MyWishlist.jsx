@@ -11,7 +11,7 @@ import ProductCard from '../common/ProductCard';
 
 const MyWishlist = () => {
     const router = useRouter();
-    const { isLoggedIn } = useAppContext();
+    const { isLoggedIn, authReady } = useAppContext();
     const [wishlist, setWishlist] = useState([]);
     const [loading, setLoading] = useState(false);
 
@@ -19,19 +19,14 @@ const MyWishlist = () => {
         const fetchWishlist = async () => {
             try {
                 setLoading(true);
-                const token = localStorage.getItem('token');
-                if (!token) {
+                if (!authReady) return;
+                if (!isLoggedIn) {
                     message.error('You are not logged in. Redirecting to login.');
                     router.push('/login');
                     return;
                 }
 
-                const response = await axios.get(
-                    `${API_URL}user/wishlist/all`,
-                    {
-                        headers: { Authorization: `Bearer ${token}` },
-                    }
-                );
+                const response = await axios.get(`${API_URL}user/wishlist/all`);
 
                 if (response?.data?.success) {
                     setWishlist(response.data.data || []);
@@ -48,7 +43,7 @@ const MyWishlist = () => {
         };
 
         fetchWishlist();
-    }, [router, isLoggedIn]);
+    }, [router, isLoggedIn, authReady]);
 
     return (
         <Card title="My Wishlist">

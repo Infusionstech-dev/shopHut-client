@@ -11,26 +11,21 @@ import ProductCard from '../common/ProductCard';
 
 const ComparedList = () => {
     const router = useRouter();
-    const { isLoggedIn } = useAppContext();
+    const { isLoggedIn, authReady } = useAppContext();
     const [compareList, setCompareList] = useState([]);
     const [loading, setLoading] = useState(false);
 
     const fetchCompareList = async () => {
         try {
             setLoading(true);
-            const token = localStorage.getItem('token');
-            if (!token) {
+            if (!authReady) return;
+            if (!isLoggedIn) {
                 message.error('You are not logged in. Redirecting to login.');
                 router.push('/login');
                 return;
             }
 
-            const response = await axios.get(
-                `${API_URL}user/compare-list/all`,
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            );
+            const response = await axios.get(`${API_URL}user/compare-list/all`);
 
             if (response?.data?.success) {
                 setCompareList(response.data.data || []);
@@ -48,14 +43,13 @@ const ComparedList = () => {
 
     useEffect(() => {
         fetchCompareList();
-    }, [router, isLoggedIn]);
+    }, [router, isLoggedIn, authReady]);
 
     const removeFromCompare = async (productId) => {
 
         setLoading(true)
         try {
-            const token = localStorage.getItem('token');
-            if (!token) {
+            if (!isLoggedIn) {
                 message.error('You are not logged in. Please log in to add items to your compare list.');
                 return;
             }
