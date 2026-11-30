@@ -136,9 +136,9 @@ function TermList({ config }) {
     const { can } = useAdmin();
     const list = useListScreen({ endpoint: config.endpoint, screen: config.endpoint, defaultPerPage: config.perPage || 20 });
     const { notify, reload, counts } = list;
-    const canAdd = can(`${config.perm.replace('.', '.add_')}`);
-    const canChange = can(`${config.perm.replace('.', '.change_')}`);
-    const canDelete = can(`${config.perm.replace('.', '.delete_')}`);
+    const canAdd = can(`${config.perm}.create`);
+    const canChange = can(`${config.perm}.update`);
+    const canDelete = can(`${config.perm}.delete`);
 
     const remove = async (item) => {
         if (!window.confirm(`You are about to permanently delete “${item[config.labelField || 'title']}”. This cannot be undone.`)) return;
@@ -235,7 +235,7 @@ function TermEdit({ config, id }) {
     if (loadError && !item) return <AccessMessage title={`Edit ${config.singularTitle}`} message={loadError.message} />;
     if (!values) return <div className="wrap"><h1>Edit {config.singularTitle}</h1><Spinner label="Loading…" /></div>;
 
-    const canChange = can(`${config.perm.replace('.', '.change_')}`);
+    const canChange = can(`${config.perm}.update`);
 
     const submit = async (event) => {
         event.preventDefault();
@@ -306,7 +306,7 @@ function TermEdit({ config, id }) {
                 <div className="edit-tag-actions">
                     <input type="submit" className="button button-primary" value="Update" disabled={busy || !canChange} />
                     {busy && <span className="spinner is-active" />}
-                    {can(`${config.perm.replace('.', '.delete_')}`) && (
+                    {can(`${config.perm}.delete`) && (
                         <span id="delete-link">
                             <button type="button" className="button-link delete" onClick={remove}>Delete</button>
                         </span>

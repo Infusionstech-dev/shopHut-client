@@ -170,7 +170,7 @@ const OrderNew = () => {
                                                         {customer.name ? `${customer.name} · ` : ''}{customer.email}{' '}
                                                         <button type="button" className="button-link" onClick={() => setCustomer(null)}>Remove</button>
                                                     </span>
-                                                ) : can('accounts.view_user') ? (
+                                                ) : can('users.view') ? (
                                                     <SearchPicker
                                                         id="customer_user"
                                                         placeholder="Guest (search accounts by email or name)"

@@ -144,7 +144,7 @@ const Orders = () => {
         setPaid(query.paid || '');
     }, [query.month, query.paid]);
 
-    const canChange = can('orders.change_order');
+    const canChange = can('orders.update');
 
     const setStatus = async (order, next) => {
         try {
@@ -260,7 +260,7 @@ const Orders = () => {
                   label: 'Cancel and put items back in stock',
                   confirm: 'Cancel the selected orders and put their items back in stock? This cannot be undone.',
               },
-              ...(can('orders.delete_order')
+              ...(can('orders.delete')
                   ? [{ value: 'delete', label: 'Delete permanently', confirm: 'You are about to permanently delete the selected orders. This cannot be undone. Deleting does not put items back in stock: cancel orders first to restock.' }]
                   : []),
           ]
@@ -271,7 +271,7 @@ const Orders = () => {
             <ListScreen
                 list={list}
                 title="Orders"
-                action={can('orders.add_order') ? { label: 'Add order', href: '/admin/orders/new' } : null}
+                action={can('orders.create') ? { label: 'Add order', href: '/admin/orders/new' } : null}
                 views={STATUS_VIEWS.map(([key, label]) => ({ key, label, count: counts[key || 'all'] }))}
                 searchLabel="Search orders"
                 bulkActions={bulkActions}

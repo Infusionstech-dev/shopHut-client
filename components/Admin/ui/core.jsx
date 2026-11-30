@@ -171,10 +171,9 @@ export function NavTabs({ tabs, current }) {
     );
 }
 
-/** A field's error message from a 422 response. */
+/** A field's error message from a 400 "Validation failed" answer (`field` is the API's camelCase name). */
 export function FieldError({ error, field }) {
-    const value = error?.errors?.[field];
-    const message = Array.isArray(value) ? value[0] : value;
+    const message = error?.errors?.[field];
     if (!message || typeof message !== 'string') return null;
     return <p className="wpa-field-error">{message}</p>;
 }

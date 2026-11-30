@@ -110,10 +110,10 @@ export const Banners = () => {
     const [editing, setEditing] = useState(null);
     const [notice, notify, clearNotice] = useNotice();
     const placements = meta.banner_placements;
-    const canChange = can('content.change_banner');
+    const canChange = can('banners.update');
 
     useEffect(() => {
-        if (query.new && can('content.add_banner')) {
+        if (query.new && can('banners.create')) {
             setEditing({ banner: null, placement: query.placement });
             setQuery({ new: undefined, placement: undefined }, { replace: true });
         }
@@ -161,7 +161,7 @@ export const Banners = () => {
 
     return (
         <div className="wrap">
-            <PageHeader title="Home Banners" action={can('content.add_banner') ? { label: 'Add New Banner', onClick: () => setEditing({ banner: null }) } : null} />
+            <PageHeader title="Home Banners" action={can('banners.create') ? { label: 'Add New Banner', onClick: () => setEditing({ banner: null }) } : null} />
             <NoticeArea notice={notice} onDismiss={clearNotice} />
             {error && <Notice type="error"><p>{error.message}</p></Notice>}
             <p className="wpa-screen-intro">
@@ -188,7 +188,7 @@ export const Banners = () => {
                                 {banners.length === 0 ? (
                                     <p className="wpa-empty">
                                         No banner here yet; the shop shows a placeholder.{' '}
-                                        {can('content.add_banner') && (
+                                        {can('banners.create') && (
                                             <button type="button" className="button-link" onClick={() => setEditing({ banner: null, placement: placement.value })}>
                                                 Add one
                                             </button>
@@ -229,7 +229,7 @@ export const Banners = () => {
                                                                         </button>
                                                                     </>
                                                                 )}
-                                                                {can('content.delete_banner') && (
+                                                                {can('banners.delete') && (
                                                                     <>
                                                                         {' '}|{' '}
                                                                         <button type="button" className="button-link submitdelete" onClick={() => remove(banner)}>Delete</button>
@@ -496,9 +496,9 @@ export const Menus = () => {
     const [query] = useQueryState();
     const [notice, notify, clearNotice] = useNotice();
     const tabs = [
-        { key: 'header', label: 'Header menu', perm: 'content.view_headerlink' },
-        { key: 'footer', label: 'Footer menu', perm: 'content.view_footerlink' },
-        { key: 'social', label: 'Social links', perm: 'content.view_sociallink' },
+        { key: 'header', label: 'Header menu', perm: 'menus.view' },
+        { key: 'footer', label: 'Footer menu', perm: 'menus.view' },
+        { key: 'social', label: 'Social links', perm: 'menus.view' },
     ].filter((tab) => can(tab.perm));
     const tab = tabs.find((item) => item.key === query.menu)?.key || tabs[0]?.key;
 
@@ -515,7 +515,7 @@ export const Menus = () => {
                 { name: 'position', label: 'Position', type: 'select', options: meta.header_positions },
                 { name: 'is_active', label: 'Show in the menu', type: 'checkbox' },
             ],
-            perm: 'content.change_headerlink',
+            perm: 'menus.update',
         },
         footer: {
             endpoint: 'footer-links',
@@ -529,7 +529,7 @@ export const Menus = () => {
                 { name: 'group', label: 'Column', type: 'select', options: meta.footer_groups },
                 { name: 'is_active', label: 'Show in the footer', type: 'checkbox' },
             ],
-            perm: 'content.change_footerlink',
+            perm: 'menus.update',
         },
         social: {
             endpoint: 'social-links',
@@ -549,7 +549,7 @@ export const Menus = () => {
                 { name: 'icon', label: 'Icon', type: 'image' },
                 { name: 'is_active', label: 'Show in the footer', type: 'checkbox' },
             ],
-            perm: 'content.change_sociallink',
+            perm: 'menus.update',
         },
     };
 
@@ -580,7 +580,7 @@ export function SiteSettingsForm({ fields, notify, submitLabel = 'Save Changes' 
     const [initial, setInitial] = useState('');
     const [error, setError] = useState(null);
     const [busy, setBusy] = useState(false);
-    const canChange = can('content.change_sitesetting');
+    const canChange = can('settings.update');
 
     const load = (settings) => {
         const next = Object.fromEntries(fields.map((field) => [field.name, field.type === 'image' ? { path: settings[field.name], file: null } : settings[field.name] ?? '']));

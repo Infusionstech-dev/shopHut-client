@@ -27,7 +27,7 @@ const nameCell = (label, href, item, hiddenLabel = 'Hidden') => (
 export const CATEGORY_CONFIG = {
     endpoint: 'categories',
     lookup: 'categories',
-    perm: 'catalog.category',
+    perm: 'categories',
     listHref: '/admin/products/categories',
     title: 'Product categories',
     singularTitle: 'Category',
@@ -73,7 +73,7 @@ export const CATEGORY_CONFIG = {
 export const BRAND_CONFIG = {
     endpoint: 'brands',
     lookup: 'brands',
-    perm: 'catalog.brand',
+    perm: 'brands',
     listHref: '/admin/products/brands',
     title: 'Brands',
     singularTitle: 'Brand',
@@ -133,7 +133,7 @@ export const BRAND_CONFIG = {
 export const STORE_CONFIG = {
     endpoint: 'stores',
     lookup: 'stores',
-    perm: 'catalog.store',
+    perm: 'stores',
     listHref: '/admin/products/stores',
     title: 'Stores',
     singularTitle: 'Store',
@@ -190,7 +190,7 @@ export const Collections = () => {
     const { data, error, reload } = useFetch(() => api.get('collections'), []);
     const [titles, setTitles] = useState({});
     const [notice, notify, clearNotice] = useNotice();
-    const canChange = can('catalog.change_collection');
+    const canChange = can('collections.update');
 
     const save = async (collection) => {
         try {

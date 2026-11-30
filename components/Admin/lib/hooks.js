@@ -63,7 +63,7 @@ export function useQueryState() {
 // Browser tab title in WordPress's format: page, site name, "Admin".
 export function useDocumentTitle(title) {
     const admin = useAdmin();
-    const site = admin?.meta?.site_name || 'Store';
+    const site = admin?.meta?.siteName || 'Store';
     useEffect(() => {
         if (title) document.title = `${title} ‹ ${site} — Admin`;
     }, [title, site]);

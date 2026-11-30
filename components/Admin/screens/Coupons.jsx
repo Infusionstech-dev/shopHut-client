@@ -27,8 +27,8 @@ export const Coupons = () => {
     const { can } = useAdmin();
     const list = useListScreen({ endpoint: 'coupons', screen: 'coupons' });
     const { counts, notify, reload } = list;
-    const canChange = can('content.change_voucher');
-    const canDelete = can('content.delete_voucher');
+    const canChange = can('coupons.update');
+    const canDelete = can('coupons.delete');
 
     const remove = async (coupon) => {
         if (!window.confirm(`You are about to permanently delete the coupon ${coupon.code}. This cannot be undone.`)) return;
@@ -77,7 +77,7 @@ export const Coupons = () => {
         <ListScreen
             list={list}
             title="Coupons"
-            action={can('content.add_voucher') ? { label: 'Add coupon', href: '/admin/coupons/new' } : null}
+            action={can('coupons.create') ? { label: 'Add coupon', href: '/admin/coupons/new' } : null}
             views={[
                 { key: '', label: 'All', count: counts.all },
                 { key: 'active', label: 'Active', count: counts.active },
@@ -196,7 +196,7 @@ export const CouponEdit = ({ isNew = false }) => {
 
     return (
         <div className="wrap">
-            <PageHeader title={isNew ? 'Add coupon' : 'Edit coupon'} action={!isNew && can('content.add_voucher') ? { label: 'Add coupon', href: '/admin/coupons/new' } : null} />
+            <PageHeader title={isNew ? 'Add coupon' : 'Edit coupon'} action={!isNew && can('coupons.create') ? { label: 'Add coupon', href: '/admin/coupons/new' } : null} />
             <NoticeArea notice={notice} onDismiss={clearNotice} />
             {!notice && query.message === 'created' && <Notice type="success"><p>Coupon created.</p></Notice>}
             <Notice type="info" inline><p>{CHECKOUT_NOTE}</p></Notice>
@@ -251,7 +251,7 @@ export const CouponEdit = ({ isNew = false }) => {
                                     </div>
                                     <div id="major-publishing-actions">
                                         <div id="delete-action">
-                                            {!isNew && can('content.delete_voucher') && (
+                                            {!isNew && can('coupons.delete') && (
                                                 <button type="button" className="button-link submitdelete deletion" onClick={remove}>Delete permanently</button>
                                             )}
                                         </div>

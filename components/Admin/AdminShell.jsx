@@ -10,7 +10,7 @@ import {
     PlusOutlined,
     ShoppingCartOutlined,
 } from '@ant-design/icons';
-import { api, setUnauthorizedHandler, tokenStore } from './lib/api';
+import { api, clearAccessToken, getAccessToken, refreshSession, setUnauthorizedHandler, signOut } from './lib/api';
 import { initials, setSiteTimeZone } from './lib/format';
 import { AdminContext, useStoredState } from './lib/hooks';
 import { visibleMenu } from './lib/menu';
@@ -25,14 +25,14 @@ function Avatar({ name, size = 26 }) {
 }
 
 function AdminBar({ user, meta, can, onToggleMenu, onLogout }) {
-    const name = user.display_name;
+    const name = user.name || user.email;
     const pending = user.badges?.orders || 0;
     const newItems = [
-        { label: 'Product', href: '/admin/products/new', perm: 'catalog.add_product' },
-        { label: 'Order', href: '/admin/orders/new', perm: 'orders.add_order' },
-        { label: 'Coupon', href: '/admin/coupons/new', perm: 'content.add_voucher' },
-        { label: 'Banner', href: '/admin/appearance/banners?new=1', perm: 'content.add_banner' },
-        { label: 'User', href: '/admin/users/new', perm: 'accounts.add_user' },
+        { label: 'Product', href: '/admin/products/new', perm: 'products.create' },
+        { label: 'Order', href: '/admin/orders/new', perm: 'orders.create' },
+        { label: 'Coupon', href: '/admin/coupons/new', perm: 'coupons.create' },
+        { label: 'Banner', href: '/admin/appearance/banners?new=1', perm: 'banners.create' },
+        { label: 'User', href: '/admin/users/new', perm: 'users.create' },
     ].filter((item) => can(item.perm));
 
     return (
@@ -46,7 +46,7 @@ function AdminBar({ user, meta, can, onToggleMenu, onLogout }) {
                 <li id="wp-admin-bar-site-name" className="menupop">
                     <a className="ab-item" href="/">
                         <HomeOutlined className="ab-icon" />
-                        <span className="ab-label">{meta.site_name}</span>
+                        <span className="ab-label">{meta.siteName}</span>
                     </a>
                     <div className="ab-sub-wrapper">
                         <ul className="ab-submenu">
@@ -56,7 +56,7 @@ function AdminBar({ user, meta, can, onToggleMenu, onLogout }) {
                         </ul>
                     </div>
                 </li>
-                {can('orders.view_order') && (
+                {can('orders.view') && (
                     <li id="wp-admin-bar-orders">
                         <Link className="ab-item" href="/admin/orders?status=pending" title={`${pending} new orders awaiting confirmation`}>
                             <ShoppingCartOutlined className="ab-icon" />
@@ -184,7 +184,7 @@ const AdminShell = ({ children }) => {
     const firstPath = useRef(true);
 
     const goToLogin = useCallback(() => {
-        tokenStore.clear();
+        clearAccessToken();
         const back = window.location.pathname + window.location.search;
         router.replace(`/admin/login?reauth=1&redirect_to=${encodeURIComponent(back)}`);
     }, [router]);
@@ -203,9 +203,17 @@ const AdminShell = ({ children }) => {
 
     useEffect(() => {
         setUnauthorizedHandler(goToLogin);
-        if (tokenStore.get()) load();
-        else goToLogin();
-        return () => setUnauthorizedHandler(null);
+        let active = true;
+        // After a reload only the refresh cookie is left: renew the access token from it first.
+        (getAccessToken() ? Promise.resolve(true) : refreshSession()).then((signedIn) => {
+            if (!active) return;
+            if (signedIn) load();
+            else goToLogin();
+        });
+        return () => {
+            active = false;
+            setUnauthorizedHandler(null);
+        };
     }, [goToLogin, load]);
 
     const refreshUser = useCallback(() => {
@@ -230,19 +238,16 @@ const AdminShell = ({ children }) => {
         refreshUser();
     }, [pathname, refreshUser]);
 
+    // The user's permissions come with auth/me (an owner has them all: backend-v2/docs/ROLES.md).
     const permissions = useMemo(() => new Set(session.user?.permissions || []), [session.user]);
-    const can = useCallback(
-        (perm) => Boolean(session.user && (session.user.is_superuser || permissions.has(perm))),
-        [session.user, permissions]
-    );
+    const can = useCallback((perm) => Boolean(session.user && permissions.has(perm)), [session.user, permissions]);
 
     const logout = async () => {
         try {
-            await api.post('auth/logout', {}, { skipAuthRedirect: true });
+            await signOut();
         } catch {
-            // Logged out locally either way.
+            // Signed out here either way.
         }
-        tokenStore.clear();
         router.replace('/admin/login?loggedout=true');
     };
 
@@ -306,7 +311,7 @@ const AdminShell = ({ children }) => {
                 </div>
                 <div id="wpfooter" role="contentinfo">
                     <p id="footer-left">
-                        Thank you for selling with <a href="/">{session.meta.site_name}</a>.
+                        Thank you for selling with <a href="/">{session.meta.siteName}</a>.
                     </p>
                     <p id="footer-upgrade">Store admin</p>
                 </div>

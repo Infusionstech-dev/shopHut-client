@@ -345,8 +345,8 @@ const Products = () => {
     const [filters, setFilters] = useState({});
     useEffect(() => setFilters({ category: query.category || '', stock: query.stock || '', brand: query.brand || '' }), [query.category, query.stock, query.brand]);
 
-    const canEdit = can('catalog.change_product');
-    const canDelete = can('catalog.delete_product');
+    const canEdit = can('products.update');
+    const canDelete = can('products.delete');
 
     const remove = async (product) => {
         if (!window.confirm(`You are about to permanently delete “${product.title}”. This cannot be undone. Past orders keep their copy of the product.`)) return;
@@ -441,7 +441,7 @@ const Products = () => {
         canEdit && { label: 'Edit', href: `/admin/products/edit?id=${product.id}`, className: 'edit' },
         canEdit && { label: 'Quick Edit', onClick: () => { setBulkEdit(null); setQuickEdit(product.id); }, className: 'inline' },
         canDelete && { label: 'Delete', onClick: () => remove(product), className: 'trash' },
-        can('catalog.add_product') && { label: 'Duplicate', onClick: () => duplicate(product), className: 'duplicate' },
+        can('products.create') && { label: 'Duplicate', onClick: () => duplicate(product), className: 'duplicate' },
         product.is_active && { label: 'View', href: `/products/details?product_id=${product.id}`, external: true, className: 'view' },
     ];
 
@@ -486,7 +486,7 @@ const Products = () => {
         <ListScreen
             list={list}
             title="Products"
-            action={can('catalog.add_product') ? { label: 'Add New Product', href: '/admin/products/new' } : null}
+            action={can('products.create') ? { label: 'Add New Product', href: '/admin/products/new' } : null}
             views={[
                 { key: '', label: 'All', count: counts.all },
                 { key: 'publish', label: 'Published', count: counts.publish },

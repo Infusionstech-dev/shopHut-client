@@ -24,7 +24,8 @@ export function useListScreen({ endpoint, screen, filterKeys = [], defaultPerPag
         const result = {
             ...defaults,
             page: query.paged,
-            per_page: options.perPage,
+            // At most 100 a page in v2 (Django allowed 200).
+            limit: Math.min(Number(options.perPage) || defaultPerPage, 100),
             search: query.s,
             status: query.status,
             orderby: query.orderby,
@@ -41,7 +42,8 @@ export function useListScreen({ endpoint, screen, filterKeys = [], defaultPerPag
     }, [query, options.perPage, filterKeys.join()]);
 
     const paramsKey = JSON.stringify(params);
-    const result = useFetch(() => api.get(endpoint, params), [endpoint, paramsKey]);
+    // { rows, meta }: meta is { page, limit, total, totalPages, counts }.
+    const result = useFetch(() => api.page(endpoint, params), [endpoint, paramsKey]);
 
     useEffect(() => setSelected([]), [paramsKey]);
 
@@ -61,9 +63,12 @@ export function useListScreen({ endpoint, screen, filterKeys = [], defaultPerPag
         clearNotice,
         selected,
         setSelected,
-        page: result.data,
-        rows: result.data?.data || [],
-        counts: result.data?.counts || {},
+        // For <Pagination>: the page shown, the number of pages and of rows.
+        page: result.data?.meta
+            ? { total: result.data.meta.total, currentPage: result.data.meta.page, lastPage: result.data.meta.totalPages }
+            : null,
+        rows: result.data?.rows || [],
+        counts: result.data?.meta?.counts || {},
         loading: result.loading,
         error: result.error,
         reload: result.reload,
@@ -149,8 +154,8 @@ export function BulkActions({ actions, onApply, position = 'top' }) {
 }
 
 export function Pagination({ page, onPage }) {
-    const current = page?.current_page || 1;
-    const last = page?.last_page || 1;
+    const current = page?.currentPage || 1;
+    const last = page?.lastPage || 1;
     const [input, setInput] = useState(String(current));
     useEffect(() => setInput(String(current)), [current]);
     if (!page) return null;
@@ -377,7 +382,7 @@ export function ScreenOptions({ columns, options, onChange }) {
                         <form
                             onSubmit={(event) => {
                                 event.preventDefault();
-                                onChange({ ...options, perPage: Math.min(Math.max(Number(perPage) || 20, 1), 200) });
+                                onChange({ ...options, perPage: Math.min(Math.max(Number(perPage) || 20, 1), 100) });
                                 setOpen(false);
                             }}
                         >
@@ -410,7 +415,7 @@ export function ScreenOptions({ columns, options, onChange }) {
                                     type="number"
                                     step="1"
                                     min="1"
-                                    max="200"
+                                    max="100"
                                     className="screen-per-page"
                                     id="edit_per_page"
                                     value={perPage}
