@@ -1,12 +1,12 @@
 import axios from 'axios';
 import { API_URL } from '@/constant/apiEndpoint';
 
-// The admin panel's API: /api/v1/admin/ on the Django backend (docs/API.md, "Admin API").
+// The admin panel's API: /api/v1/admin/ on the v2 backend (backend-v2/docs/API_CONTRACT.md, "Admin").
 export const ADMIN_API = `${API_URL}admin/`;
 
 // Uploaded images, served by the backend. The admin always uses the real backend,
 // even when the storefront runs in demo mode (NEXT_PUBLIC_USE_MOCK=true).
-export const MEDIA_URL = (process.env.NEXT_PUBLIC_MEDIA_URL || 'http://localhost:8000/media/').replace(/\/?$/, '/');
+export const MEDIA_URL = (process.env.NEXT_PUBLIC_MEDIA_URL || 'http://localhost:5000/media/').replace(/\/?$/, '/');
 export const STOREFRONT_DEMO_MODE = process.env.NEXT_PUBLIC_USE_MOCK === 'true';
 
 export const mediaUrl = (path) => (path ? MEDIA_URL + path : null);
