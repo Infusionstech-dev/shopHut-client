@@ -9,7 +9,8 @@ WordPress/WooCommerce admin. All data comes from the v2 API in
 
 - Node.js 18.17 or newer
 - Yarn 1 (`npm install -g yarn`)
-- The backend running on http://localhost:5000 (unless you use [demo mode](#demo-mode-no-backend))
+- The v2 backend (`../backend-v2`) running on http://localhost:5000. For sample products, load its
+  demo catalog: see [Demo data](#demo-data)
 
 ## Running it
 
@@ -32,7 +33,6 @@ The defaults point at the local backend. To change them, copy `.env.example` to 
 | `NEXT_PUBLIC_API_URL` | `http://localhost:5000/api/v1/` | The v2 API (`../backend-v2`) |
 | `NEXT_PUBLIC_MEDIA_URL` | `http://localhost:5000/media/` | Where uploaded images are served: the v2 API's `/media/` in development, the image bucket's public address in production |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:5177` | The shop's own address, used for the canonical URL, link previews, `robots.txt` and the sitemap. Set it for production builds |
-| `NEXT_PUBLIC_USE_MOCK` | `false` | `true` runs the shop without a backend ([demo mode](#demo-mode-no-backend)). The admin panel always needs the backend |
 
 `NEXT_PUBLIC_*` values are compiled into the JavaScript, so restart `yarn dev` or rebuild after
 changing them.
@@ -117,7 +117,7 @@ How the code is organised:
   `login/` stands on its own. The pages are thin wrappers around `components/Admin/screens/*`, each
   guarded by the Django permission it needs (`RequirePerm`).
 - `components/Admin/lib/api.js` is a separate axios instance for `NEXT_PUBLIC_API_URL` + `admin/`,
-  so the shop's login token and the demo-mode adapter never touch admin requests. Saves that
+  so the shop's login token never touches admin requests. Saves that
   include images are sent as multipart, with the JSON in a `payload` part (`toPayload`).
 - List screens keep their filters, search, sorting and page in the query string
   (`?status=draft&s=shirt&orderby=title&order=asc&paged=2`), the way WordPress does.
@@ -142,13 +142,11 @@ frontend/
     Input/               contact form, order tracking, price filter
     common/              Layout, Navbar, Footer, ProductCard, search box, breadcrumbs
     utils/               cart, checkout, profile tabs, store page, listing, product details
-  constant/apiEndpoint.js   API_URL, MEDIA_BASE, FRONTEND_URL, NAME, demo-mode switch
+  constant/apiEndpoint.js   API_URL, MEDIA_BASE, FRONTEND_URL, NAME
   context/AppContext.js     shared state and the login-token interceptor
   utils/helper.js           price, date, order status and browser-token helpers
-  mock/                     demo-mode API (catalog.mjs, api.js, adapter.js)
-  scripts/generate-mock-images.mjs
   styles/                   SCSS (styles/admin/ is the admin panel)
-  public/                   logo, icons, payment badges, demo images
+  public/                   logo, icons, payment badges
 ```
 
 ## Branding
@@ -162,7 +160,6 @@ Logo files:
 | `public/favicon.ico`, `favicon.png`, `favicon-32x32.png` | Browser tab icon |
 | `public/apple-touch-icon.png` | iPhone/iPad home screen icon |
 | `public/image/og.png` | Link preview image (1200x630) |
-| `public/mock/logo.png` | Logo in demo mode |
 
 The header, footer and store logos come from the backend (in the admin panel: Appearance > Site
 Identity and Products > Stores).
@@ -184,25 +181,24 @@ The old template's contact details are still used in a few places:
 | Phone number and address | Contact page (`components/Input/Contact.jsx`) |
 | Phone number, and the address in the QR code | Printed invoice and order QR code (`components/utils/MyOrder.jsx`) |
 | WhatsApp number (`8801829003004`) | WhatsApp buttons on the checkout and order pages (`components/utils/ShippingManagement.jsx`, `EasyCheckout.jsx` and `MyOrder.jsx`) |
-| The stores' WhatsApp number | "WhatsApp Us" on product pages. Each store has its own, set in the admin panel (Products > Stores); the demo stores all have the template's number |
+| The stores' WhatsApp number | "WhatsApp Us" on product pages. Each store has its own, set in the admin panel (Products > Stores); the demo stores (the backend's `npm run seed`) all have the template's number |
 
 The template's email address was removed, so the shop shows no email address until one is added.
 The information pages are also still the template's text: the FAQ describes the template itself
 (Laravel, Nuxt, licences), and the privacy policy ends with the template's note that it should be
 customized.
 
-## Demo mode (no backend)
+## Demo data
 
-With `NEXT_PUBLIC_USE_MOCK=true` every API call is answered in the browser by a mock API (`mock/`).
-Products, categories, brands and banners come from `mock/catalog.mjs`; carts, orders, accounts,
-wishlist and followed stores are saved in `localStorage`. The admin panel still uses the real
-backend, so its changes won't show in the shop while demo mode is on (it shows a warning about
-this).
+The shop always talks to the backend; it has no demo mode of its own (the in-browser mock API was
+removed in SH-148). For a shop full of sample products, load the backend's demo catalog, the same
+one Django had: 30 products with pictures, banners, menus and coupons.
 
-- Demo login: `demo@picnpick.com` / `12345678` (or register, any verification code works)
-- To reset the demo data, delete the `picnpick_mock_db` key in localStorage (DevTools > Application)
-- After editing `mock/catalog.mjs`, regenerate the placeholder images with
-  `node scripts/generate-mock-images.mjs`
+```bash
+cd ../backend-v2
+npm run migrate
+npm run seed -- --demo-user     # also the customer demo@picnpick.com / demo12345
+```
 
 ## Build and deploy
 

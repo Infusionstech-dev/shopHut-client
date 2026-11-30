@@ -1,13 +1,9 @@
 import Layout from '@/components/common/Layout';
 import NoProduct from '@/components/common/NoProduct';
-import { API_URL, USE_MOCK } from '@/constant/apiEndpoint';
-import { handleMockRequest } from '@/mock/api';
+import { API_URL } from '@/constant/apiEndpoint';
 import React from 'react';
 
 async function getFlashSale() {
-    if (USE_MOCK) {
-        return handleMockRequest({ method: 'GET', path: 'flash-sale' }).data;
-    }
     // This runs at build time (static export), when the API may be offline:
     // fall back to the empty state instead of failing the build.
     try {

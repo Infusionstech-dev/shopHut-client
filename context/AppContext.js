@@ -5,14 +5,9 @@ import { createContext, useState, useContext, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import axios from 'axios';
 import { message } from 'antd';
-import { API_URL, USE_MOCK } from '@/constant/apiEndpoint';
+import { API_URL } from '@/constant/apiEndpoint';
 import { getLocalToken } from '@/utils/helper';
 import { getAccessToken, isAuthRequest, refreshSession, setAccessToken, signOut } from '@/utils/auth';
-import { installMockApi } from '@/mock/adapter';
-
-if (USE_MOCK) {
-  installMockApi();
-}
 
 // Told when a refresh fails in the middle of the visit (the session expired or was signed out
 // elsewhere), so the shop shows the customer as signed out. Set by AppProvider.

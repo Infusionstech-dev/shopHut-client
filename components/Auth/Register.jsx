@@ -1,6 +1,6 @@
 'use client';
 
-import { API_URL, NAME, USE_MOCK } from '@/constant/apiEndpoint';
+import { API_URL, NAME } from '@/constant/apiEndpoint';
 import { useAppContext } from '@/context/AppContext';
 import { GoogleOutlined, LockOutlined, MailOutlined, NumberOutlined, UserOutlined } from '@ant-design/icons';
 import { Button, Col, Form, Input, message, Row, Typography } from 'antd';
@@ -114,7 +114,7 @@ const Register = () => {
                                 textAlign: 'center',
                                 display: 'block'
                             }}
-                        >{USE_MOCK ? 'Demo mode: no email is sent. Enter any code below to verify your account.' : 'We have sent you and email containing a code. Please paste the code below in order to verify your account.'}</Typography.Text>
+                        >We have sent you an email containing a code. Please paste the code below in order to verify your account.</Typography.Text>
                         <Form
                             layout='vertical'
                             form={form2}
