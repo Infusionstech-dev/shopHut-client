@@ -44,7 +44,7 @@ const MyProfile = () => {
     
         const response = await axios.post(`${API_URL}user/update-profile`, { name: val?.name }, { headers });
     
-        if(response?.data?.status){
+        if(response?.data?.success){
             message.success(response?.data?.message);
             setUserData((prev) => ({ ...prev, name: response?.data?.data?.name }));
         }
@@ -98,7 +98,7 @@ const MyProfile = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
   
-      if (response?.data?.status === 200) {
+      if (response?.data?.success) {
         message.success(response.data.message || 'Account deleted successfully.');
         logoutHandler();
       } else {
@@ -128,9 +128,9 @@ const MyProfile = () => {
         Authorization: `Bearer ${token}`,
       };
   
-      const response = await axios.post(`${API_URL}user/update-user-password`, { current_password: val?.currentPassword, new_password: val?.newPassword }, { headers });
+      const response = await axios.post(`${API_URL}user/update-user-password`, { currentPassword: val?.currentPassword, newPassword: val?.newPassword }, { headers });
   
-      if(response?.data?.status === 200){
+      if(response?.data?.success){
           message.success(response?.data?.message);
           passForm.resetFields();
           setIsLoggedIn(false);

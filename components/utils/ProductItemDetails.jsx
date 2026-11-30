@@ -8,7 +8,7 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { Rating } from 'react-simple-star-rating';
 import Slider from 'react-slick';
-import { DELIVERY_DAYS, formatDate, getLocalToken, numberFormat } from '@/utils/helper';
+import { DELIVERY_DAYS, formatDate, numberFormat } from '@/utils/helper';
 import SuggestedProducts from '../Home/SuggestedProducts';
 import { useAppContext } from '@/context/AppContext';
 import axios from 'axios';
@@ -173,25 +173,24 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
 
 
     const directBuyNow = async (product) => {
-        if (!product?.in_stock) {
+        if (!product?.inStock) {
             message.error("This product is out of stock.");
             return;
         }
         const options = pickedOptions(product);
         if (!options) return;
 
+        // The guest token travels in the X-User-Token header (context/AppContext.js).
         const data = {
-            inventory_id: product?.inventory?.length ? product?.inventory[0]?.id : 0,
-            product_id: product?.id,
+            productId: product?.id,
             quantity: product?.cart_quantity,
             options,
-            user_token: getLocalToken(),
         };
 
         try {
             setLoading(true);
             const response = await axios.post(API_URL + "cart/buy-now", data);
-            if (response?.data?.data?.product_id) {
+            if (response?.data?.success) {
                 fetchCartCount();
                 router.push('/easy-checkout')
             }
@@ -204,25 +203,24 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
     };
 
     const addToCart = async (product) => {
-        if (!product?.in_stock) {
+        if (!product?.inStock) {
             message.error("This product is out of stock.");
             return;
         }
         const options = pickedOptions(product);
         if (!options) return;
 
+        // The guest token travels in the X-User-Token header (context/AppContext.js).
         const data = {
-            inventory_id: product?.inventory?.length ? product?.inventory[0]?.id : 0,
-            product_id: product?.id,
+            productId: product?.id,
             quantity: product?.cart_quantity,
             options,
-            user_token: getLocalToken(),
         };
 
         try {
             setLoading(true);
             const response = await axios.post(API_URL + "cart/action", data);
-            if (response?.data?.data?.product_id) {
+            if (response?.data?.success) {
                 message.success("added in cart");
                 fetchCartCount()
             }
@@ -258,22 +256,22 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
         .toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 
     // Base delivery charge: inside Dhaka, or the first area of the product's shipping rule.
-    const shippingPlaces = productDetailsData?.shipping_rule?.shipping_places;
+    const shippingPlaces = productDetailsData?.shippingRule?.shippingPlaces;
     const shippingFee = (shippingPlaces?.find(itm => itm?.state === 'M') || shippingPlaces?.[0])?.price;
 
     // Short descriptions are shown in full; long ones start collapsed behind "Read More".
     const longDescription = productDetailsData?.description?.length > 50;
 
     // Products without a store (or a store without a number) get no WhatsApp buttons.
-    const whatsappLink = productDetailsData?.store?.whatsapp_number
-        ? `https://wa.me/${productDetailsData.store.whatsapp_number}?text=${encodeURIComponent(productDetailsData.store.whatsapp_default_msg || '')}`
+    const whatsappLink = productDetailsData?.store?.whatsappNumber
+        ? `https://wa.me/${productDetailsData.store.whatsappNumber}?text=${encodeURIComponent(productDetailsData.store.whatsappDefaultMsg || '')}`
         : '';
 
     const toggleDescription = () => {
         setIsExpanded((prev) => !prev);
     };
 
-    const addToWishlist = async (product_id) => {
+    const addToWishlist = async (productId) => {
 
         setWishlistLoading(true)
         try {
@@ -283,31 +281,19 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                 return;
             }
 
-            const response = await axios.post(
-                `${API_URL}user/wishlist/action`,
-                { product_id },
-                {
-                    headers: { Authorization: `Bearer ${token}` },
+            // Adds the product, or removes it if it is already there; data is every product id on
+            // the wishlist now.
+            const response = await axios.post(`${API_URL}user/wishlist/action`, { productId });
+
+            if (response?.data?.success) {
+                const updatedWishlist = response.data.data;
+                localStorage.setItem('wishlist', JSON.stringify(updatedWishlist));
+                setWishList(updatedWishlist);
+                if (updatedWishlist.includes(productId)) {
+                    message.success('Product added to wishlist successfully.');
+                } else {
+                    message.info('Product removed from wishlist.');
                 }
-            );
-
-            if (response?.data.status === 200) {
-                setWishList((prev) => {
-                    const updatedWishlist = prev.includes(product_id)
-                        ? prev.filter((id) => id !== product_id)
-                        : [...prev, product_id];
-
-                    localStorage.setItem('wishlist', JSON.stringify(updatedWishlist));
-
-                    if (prev.includes(product_id)) {
-                        message.info('Product removed from wishlist.');
-                    } else {
-                        message.success('Product added to wishlist successfully.');
-                    }
-
-                    return updatedWishlist;
-                });
-
             }
             else {
                 message.error('Failed to add product to wishlist. Please try again.');
@@ -328,7 +314,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                 <div className='container'>
                     <div style={{ margin: '0 -10px' }}>
                         {
-                            productDetailsData?.current_categories?.map(itm => {
+                            productDetailsData?.currentCategories?.map(itm => {
                                 return (
                                     <Link href={`/products?category=${itm?.slug}`} key={itm?.id}>
                                         {itm?.title}
@@ -340,7 +326,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                 </div>
             </div>
             <div className='container'>
-                <Breadcrumbs title={productDetailsData?.category_data[0]?.title} />
+                <Breadcrumbs title={productDetailsData?.categoryData?.[0]?.title} />
             </div>
 
             <div className='container product-details-container'>
@@ -429,11 +415,11 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                             </div>
                         </div>
                         <div className='in-stoke-container'>
-                            {productDetailsData?.in_stock ? <h5>In Stock</h5> : <h5 style={{ color: 'red' }}>Out Of Stock</h5>}
+                            {productDetailsData?.inStock ? <h5>In Stock</h5> : <h5 style={{ color: 'red' }}>Out Of Stock</h5>}
 
                             <div>
                                 {
-                                    productDetailsData?.brand_id ?
+                                    productDetailsData?.brandId ?
                                         <>
                                             <span>Brand</span>
                                             <span>{productDetailsData?.brand?.title}</span>
@@ -469,8 +455,8 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                                     })
                                 }
                                 <span>Refund & <br /> warranty</span>
-                                <span style={{ fontSize: '15px' }}>{productDetailsData?.refundable === 1 ? "refundable" : "Not refundable"} <br />
-                                    {productDetailsData?.warranty === 1 ? "Warranty available" : "Warranty not available"} <br />
+                                <span style={{ fontSize: '15px' }}>{productDetailsData?.refundable === true ? "refundable" : "Not refundable"} <br />
+                                    {productDetailsData?.warranty === true ? "Warranty available" : "Warranty not available"} <br />
                                     100% authentic</span>
                             </div>
                         </div>
@@ -524,12 +510,12 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                         </div>
                         <Button
                             onClick={() => addToCart(productDetailsData)}
-                            // disabled={!productDetailsData?.in_stock}
+                            // disabled={!productDetailsData?.inStock}
                             style={{ padding: '19px 0' }}
                         >Add to cart</Button>
                         <Button
                             type='primary'
-                            // disabled={!productDetailsData?.in_stock}
+                            // disabled={!productDetailsData?.inStock}
                             onClick={() => directBuyNow(productDetailsData)}
                             loading={loading}
                             style={{ padding: '19px 0', background: 'black' }}
@@ -606,7 +592,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                                     <div>
                                         <div>
                                             <span>Member since</span>
-                                            <span><b>{formatDate(productDetailsData?.store?.created_at)}</b></span>
+                                            <span><b>{formatDate(productDetailsData?.store?.createdAt)}</b></span>
                                         </div>
                                         <Button
                                             onClick={() => router.push(`/shop/details?slug=${productDetailsData?.store?.slug}`)}
@@ -663,13 +649,13 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
             >
                 <SuggestedProducts
                     // data={suggestionProducts?.data?.suggestion_1?.data}
-                    data={[...suggestionProducts?.data?.suggestion_1?.data, ...suggestionProducts?.data?.suggestion_2?.data]}
+                    data={[...(suggestionProducts?.data?.suggestion1 || []), ...(suggestionProducts?.data?.suggestion2 || [])]}
                     title={"Recommended for you"}
                 // currentPage={suggestionProducts?.data?.suggestion_1?.current_page}
                 // lastPage={suggestionProducts?.data?.suggestion_1?.last_page}
                 />
                 <SuggestedProducts
-                    data={[...suggestionProducts?.data?.suggestion_2?.data, ...suggestionProducts?.data?.suggestion_1?.data]}
+                    data={[...(suggestionProducts?.data?.suggestion2 || []), ...(suggestionProducts?.data?.suggestion1 || [])]}
                     // data={suggestionProducts?.data?.suggestion_2?.data}
                     title={"People who viewed this item also viewed"}
                 // currentPage={suggestionProducts?.data?.suggestion_2?.current_page}

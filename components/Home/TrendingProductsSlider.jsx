@@ -93,7 +93,7 @@ function PrevArrow(props) {
             <div className='product-slider'>
                 <Slider {...settings}>
                     {
-                        data?.product_collections?.map(itm => (
+                        data?.productCollections?.map(itm => (
                             <ProductCard key={itm?.id} data={itm} isBlackBg={true} />
                         ))
                     }

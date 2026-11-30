@@ -12,6 +12,9 @@ import { useAppContext } from '@/context/AppContext';
 import axios from 'axios';
 import { CaretDownOutlined, CaretUpOutlined, DoubleLeftOutlined, DownOutlined, StarOutlined, SwapOutlined } from '@ant-design/icons';
 
+// Products per page, as the Django storefront showed them (v2's default page is 20).
+const PAGE_SIZE = 40;
+
 const ProductDetails = ({ categories, brands }) => {
     const router = useRouter();
     const [brandForm] = Form.useForm();
@@ -20,7 +23,10 @@ const ProductDetails = ({ categories, brands }) => {
     const [collectionForm] = Form.useForm();
     const [sortbyForm] = Form.useForm();
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [allProducts, setAllProducts] = useState([]);
+    const [allProducts, setAllProducts] = useState({ products: [], meta: null });
+    // Where this page of results starts and ends, for "Showing 41 to 80 of 134".
+    const firstShown = allProducts.meta ? (allProducts.meta.page - 1) * allProducts.meta.limit + 1 : 0;
+    const lastShown = firstShown + allProducts.products.length - 1;
     const searchParams = useSearchParams()
     const queryParams = Object.fromEntries(searchParams.entries());
     // Set from the URL by the effect below; starting empty avoids a stray
@@ -86,9 +92,9 @@ const ProductDetails = ({ categories, brands }) => {
                 sortbyForm.setFieldValue('sortby', queryParams?.sortby);
             }
 
-            setApiUrls(`all?${new URLSearchParams(queryParams).toString()}`);
+            setApiUrls(`all?${new URLSearchParams({ ...queryParams, limit: PAGE_SIZE }).toString()}`);
         } else {
-            setApiUrls('all');
+            setApiUrls(`all?limit=${PAGE_SIZE}`);
         }
     }, [searchParams]);
 
@@ -105,7 +111,8 @@ const ProductDetails = ({ categories, brands }) => {
                     const api = `${API_URL}${apiUrls}`;
                     const response = await axios.get(api);
                     if (ignore) return;
-                    setAllProducts(response?.data?.data?.result);
+                    // The page of products in data.result, its numbers in meta.
+                    setAllProducts({ products: response?.data?.data?.result || [], meta: response?.data?.meta || null });
                     if (response?.data?.data?.category?.id) {
                         setCategories(response?.data?.data?.category)
                     }
@@ -229,8 +236,8 @@ const ProductDetails = ({ categories, brands }) => {
                 <div className='products-results'>
                     <div className='container'>
                         {
-                            allProducts?.total ?
-                                <p>Showing {allProducts.from} to {allProducts.to} of {allProducts.total} results for <b>{`"${haveCategories?.id ? haveCategories?.title:"Discover"}"`}</b></p> : <p>No results found</p>
+                            allProducts.meta?.total && allProducts.products.length ?
+                                <p>Showing {firstShown} to {lastShown} of {allProducts.meta.total} results for <b>{`"${haveCategories?.id ? haveCategories?.title:"Discover"}"`}</b></p> : <p>No results found</p>
                         }
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                             <span style={{ marginRight: '10px' }}>Sort By</span>
@@ -312,7 +319,7 @@ const ProductDetails = ({ categories, brands }) => {
                                 :
                                 <Space direction='vertical' size={15} className='products-sidebar-categories-container'>
                                     {
-                                        categories?.data?.data?.slice(0, 12).map(itm => {
+                                        categories?.data?.slice(0, 12).map(itm => {
                                             return (
                                                 <p key={itm?.id} onClick={() => categorySubmitHandler(itm)}>
                                                     {itm?.title}
@@ -350,7 +357,7 @@ const ProductDetails = ({ categories, brands }) => {
                                     >
                                         <Row gutter={[0, 7]}>
                                             {
-                                                brands?.data?.data?.map(itm => {
+                                                brands?.data?.map(itm => {
                                                     return (
                                                         <Col span={24} key={itm?.id}>
                                                             <Checkbox value={String(itm?.id)}>
@@ -411,10 +418,10 @@ const ProductDetails = ({ categories, brands }) => {
                         </Space>
                     </div>
                     {
-                        allProducts?.data?.length ?
+                        allProducts.products.length ?
                             <div className='products-all'>
                                 {
-                                    allProducts?.data?.map(itm => {
+                                    allProducts.products.map(itm => {
                                         return <ProductCard
                                             isBlackBg={false}
                                             isBorder={false}
@@ -428,13 +435,13 @@ const ProductDetails = ({ categories, brands }) => {
                     }
                 </div>
                 {
-                    allProducts?.last_page > 1 ?
+                    allProducts.meta?.totalPages > 1 ?
                         <Row className='container'>
                             <Col span={24} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginTop: '15px' }}>
                                 <Pagination
-                                    current={allProducts?.current_page}
-                                    pageSize={allProducts?.per_page}
-                                    total={allProducts?.total}
+                                    current={allProducts.meta.page}
+                                    pageSize={allProducts.meta.limit}
+                                    total={allProducts.meta.total}
                                     showSizeChanger={false}
                                     onChange={pageChangeHandler}
                                 />
@@ -457,7 +464,7 @@ const ProductDetails = ({ categories, brands }) => {
             >
                 {/* <div className='products-sidebar-categories-container-drawer'> */}
                 {/* {
-                        categories?.data?.data?.slice(0, 12).map(itm => {
+                        categories?.data?.slice(0, 12).map(itm => {
                             return (
                                 <Link href={'/'} key={itm?.id}>
                                     {itm?.title}
@@ -508,7 +515,7 @@ const ProductDetails = ({ categories, brands }) => {
                         :
                         <div className='products-sidebar-categories-container-drawer'>
                             {
-                                categories?.data?.data?.slice(0, 12).map(itm => {
+                                categories?.data?.slice(0, 12).map(itm => {
                                     return (
                                         <p key={itm?.id} onClick={() => categorySubmitHandler(itm)}>
                                             {itm?.title}
@@ -547,7 +554,7 @@ const ProductDetails = ({ categories, brands }) => {
                             >
                                 <Row gutter={[0, 7]}>
                                     {
-                                        brands?.data?.data?.map(itm => {
+                                        brands?.data?.map(itm => {
                                             return (
                                                 <Col span={24} key={itm?.id}>
                                                     <Checkbox value={String(itm?.id)}>

@@ -141,7 +141,7 @@ const Navbar = () => {
     <nav className='navbar'>
       <div className='container nav-container'>
 
-        <Link href={'/'}><img src={commonData?.site_setting?.header_logo ? MEDIA_BASE + commonData.site_setting.header_logo : '/images/logo.png'} alt="Shobhaat" /></Link>
+        <Link href={'/'}><img src={commonData?.siteSetting?.headerLogo ? MEDIA_BASE + commonData.siteSetting.headerLogo : '/images/logo.png'} alt="Shobhaat" /></Link>
 
         <div className='nav-search-input-container'>
           <SearchAutocomplete/>
@@ -171,7 +171,7 @@ const Navbar = () => {
         <div className='container'>
           <div className='sub-nav-container'>
             {
-              commonData?.header_links?.left?.concat(commonData?.header_links?.right)?.map(itm => {
+              commonData?.headerLinks?.left?.concat(commonData?.headerLinks?.right)?.map(itm => {
                 return <Link href={itm?.url === "/products/discover" ? "/products":itm?.url} key={itm?.id}>{itm?.title}</Link>
               })
             }

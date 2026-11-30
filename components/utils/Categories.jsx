@@ -17,7 +17,7 @@ const Categories = () => {
     const fetchCategories = async () => {
       try {
         const response = await axios.get(API_URL + 'categories');
-        setCategories(response.data?.data?.data || []);
+        setCategories(response.data?.data || []);
       } catch (err) {
         setError('Failed to fetch categories.');
       } finally {

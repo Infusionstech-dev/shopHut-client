@@ -63,11 +63,12 @@ const ShopDetails = () => {
         try {
             const urlParams = new URLSearchParams(window.location.search);
             const sort_by = urlParams.get('sort_by');
-            const url = `${API_URL}store?slug=${slug}${sort_by ? `&sortby=${sort_by}` : ''}`;
+            // Up to 100 of the store's products on one page, as the Django store page showed.
+            const url = `${API_URL}store?slug=${encodeURIComponent(slug)}&limit=100${sort_by ? `&sortby=${sort_by}` : ''}`;
 
             const response = await axios.get(url);
     
-            if (response.status === 200) {
+            if (response?.data?.success) {
                 return response.data;
             } else {
                 throw new Error('Failed to fetch shop details');
@@ -92,7 +93,7 @@ const ShopDetails = () => {
         }
     }, [slug]);
 
-    const followStoreHandler = async (store_id) => {
+    const followStoreHandler = async (storeId) => {
         try {
             setLoading(true);
             const token = localStorage.getItem('token');
@@ -100,17 +101,10 @@ const ShopDetails = () => {
                 message.error('Please login first');
                 return;
             }
-            const response = await axios.post(
-                `${API_URL}user/store/follow`,
-                { store_id },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
+            // Follows the store, or unfollows it if already followed; data is every followed store id.
+            const response = await axios.post(`${API_URL}user/store/follow`, { storeId });
 
-            if (response?.data?.data) {
+            if (response?.data?.success) {
                 fetchData();
             }
         } catch (error) {
@@ -137,7 +131,7 @@ const ShopDetails = () => {
                             </div>
                             <div>
                                 <Typography.Text>Member since</Typography.Text>
-                                <Typography.Title level={5} style={{ fontSize: '0.90em', margin: '0' }}>{formatDate(shopDetails?.store?.created_at)}</Typography.Title>
+                                <Typography.Title level={5} style={{ fontSize: '0.90em', margin: '0' }}>{formatDate(shopDetails?.store?.createdAt)}</Typography.Title>
                             </div>
                         </div>
                         <Button
@@ -181,10 +175,10 @@ const ShopDetails = () => {
 
                     <div className='container shop-details-product-container'>
                         {
-                            shopDetails?.result?.data?.length ?
+                            shopDetails?.result?.length ?
                                 <div className='shop-all-products'>
                                     {
-                                        shopDetails?.result?.data?.map(itm => {
+                                        shopDetails?.result?.map(itm => {
                                             return <ProductCard
                                                 isBlackBg={false}
                                                 isBorder={false}

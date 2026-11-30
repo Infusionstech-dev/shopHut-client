@@ -54,10 +54,10 @@ const Hero = ({ data }) => {
             </div>
             <div className='hero-image-container'>
                 <div>
-                    <img src={MEDIA_BASE + data?.right_top?.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img src={MEDIA_BASE + data?.rightTop?.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
                 <div>
-                    <img src={MEDIA_BASE + data?.right_bottom?.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img src={MEDIA_BASE + data?.rightBottom?.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
             </div>
         </div>
@@ -146,7 +146,7 @@ export default Hero;
 //             <div className='hero-image-container'>
 //                 <div>
 //                     <img
-//                      src={isFullyLoad ? MEDIA_BASE + data?.right_top?.image : "https://www.mariposakids.co.nz/wp-content/uploads/2014/08/image-placeholder2.jpg"}
+//                      src={isFullyLoad ? MEDIA_BASE + data?.rightTop?.image : "https://www.mariposakids.co.nz/wp-content/uploads/2014/08/image-placeholder2.jpg"}
 //                       alt=""
 //                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
 // onLoad={()=> setIsFullyLoad(true)}
@@ -154,7 +154,7 @@ export default Hero;
 //                 </div>
 //                 <div>
 //                     <img 
-//                     src={isFullyLoad2 ? MEDIA_BASE + data?.right_bottom?.image : "https://www.mariposakids.co.nz/wp-content/uploads/2014/08/image-placeholder2.jpg"}
+//                     src={isFullyLoad2 ? MEDIA_BASE + data?.rightBottom?.image : "https://www.mariposakids.co.nz/wp-content/uploads/2014/08/image-placeholder2.jpg"}
 //                     onLoad={()=> setIsFullyLoad2(true)}
 //                      alt="" 
 //                      style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

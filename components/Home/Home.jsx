@@ -24,8 +24,8 @@ const Home = () => {
 
         // Initialize Facebook Pixel
         useEffect(() => {
-            if (commonData?.setting?.pixel_id) {
-                const pixelId = commonData?.setting?.pixel_id;
+            if (commonData?.setting?.pixelId) {
+                const pixelId = commonData?.setting?.pixelId;
     
                 // Dynamically add the Pixel script
                 !(function (f, b, e, v, n, t, s) {
@@ -51,7 +51,7 @@ const Home = () => {
                 fbq('init', pixelId);
                 fbq('track', 'PageView');
             }
-        }, [commonData?.setting?.pixel_id]);
+        }, [commonData?.setting?.pixelId]);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -90,14 +90,14 @@ const Home = () => {
                         <ProductsSlider
                             data={data?.data?.collections[0]}
                             title={data?.data?.collections[0]?.title}
-                            showAllLink={`${data?.data?.collections[0]?.slug}?collections=1`}
+                            showAllLink={`${data?.data?.collections[0]?.slug}?collections=${data?.data?.collections[0]?.id}`}
                         />
                         <TrendingProductsSlider
                             data={data?.data?.collections[1]}
                             title={data?.data?.collections[1]?.title}
-                            showAllLink={`${data?.data?.collections[0]?.slug}?collections=2`}
+                            showAllLink={`${data?.data?.collections[1]?.slug}?collections=${data?.data?.collections[1]?.id}`}
                         />
-                        <FeatureBrands data={data?.data?.featured_brands} banner={data?.data?.banners[0]} />
+                        <FeatureBrands data={data?.data?.featuredBrands} banner={data?.data?.banners[0]} />
                         <TopSellingProducts data={data?.data?.collections[2]} />
                         <div>
                             <img

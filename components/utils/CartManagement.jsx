@@ -4,7 +4,7 @@ import { useAppContext } from '@/context/AppContext';
 import { Button, Checkbox, Col, Form, message, Popconfirm, Radio, Row, Space, Spin } from 'antd';
 import React, { useEffect, useState } from 'react';
 import NoProduct from '../common/NoProduct';
-import { calculateDiscount, getLocalToken, roundMoney } from '@/utils/helper';
+import { calculateDiscount, roundMoney } from '@/utils/helper';
 import { API_URL, MEDIA_BASE } from '@/constant/apiEndpoint';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -19,8 +19,7 @@ const CartManagement = () => {
     const fetchCartItems = async () => {
         setLoading(true);
         try {
-            const token = getLocalToken();
-            const response = await axios.get(`${API_URL}cart/by-user?user_token=${token}`);
+            const response = await axios.get(`${API_URL}cart/by-user`);
             setFlashProduct(response?.data?.data);
             // if (response?.data?.data?.length) {
             // }
@@ -39,11 +38,9 @@ const CartManagement = () => {
 
     const quantityIncrementHandler = async (product) => {
         const data = {
-            inventory_id: product?.inventory_id,
-            product_id: product?.product_id,
-            cart_id: product?.id,
+            productId: product?.productId,
+            cartId: product?.id,
             quantity: 1,
-            user_token: getLocalToken(),
         };
         try {
             setLoading(true);
@@ -62,11 +59,9 @@ const CartManagement = () => {
 
     const quantityDecrementHandler = async (product) => {
         const data = {
-            inventory_id: product?.inventory_id,
-            product_id: product?.product_id,
-            cart_id: product?.id,
+            productId: product?.productId,
+            cartId: product?.id,
             quantity: -1,
-            user_token: getLocalToken(),
         };
         try {
             setLoading(true);
@@ -89,7 +84,7 @@ const CartManagement = () => {
             // setAllChecked(allSelected);
 
             const cartListID = flashProduct
-                .map(itm => itm?.selected === 1 ? itm?.id : undefined)
+                .map(itm => itm?.selected === true ? itm?.id : undefined)
                 .filter(id => id !== undefined);
 
             form.setFieldValue('cartList', cartListID);
@@ -102,14 +97,12 @@ const CartManagement = () => {
         const allValues = flashProduct.map((item) => item.id);
         const data = {
             checked: allValues,
-            isBundle: false,
             unchecked: [],
-            user_token: getLocalToken()
         };
         try {
             setLoading(true);
             const response = await axios.post(API_URL + "cart/change", data);
-            if (response?.data?.data) {
+            if (response?.data?.success) {
                 fetchCartItems();
             }
         } catch (error) {
@@ -124,14 +117,12 @@ const CartManagement = () => {
         const allValues = flashProduct.map((item) => item.id);
         const data = {
             checked: [],
-            isBundle: false,
             unchecked: allValues,
-            user_token: getLocalToken()
         };
         try {
             setLoading(true);
             const response = await axios.post(API_URL + "cart/change", data);
-            if (response?.data?.data) {
+            if (response?.data?.success) {
                 fetchCartItems();
             }
         } catch (error) {
@@ -145,10 +136,10 @@ const CartManagement = () => {
     const deleteHandler = async (id) => {
         try {
             setLoading(true);
-            const response = await axios.delete(`${API_URL}cart/delete/${id}?user_token=${getLocalToken()}`);
+            const response = await axios.delete(`${API_URL}cart/delete/${id}`);
             
 
-            if (response.status === 200) {
+            if (response?.data?.success) {
                 message.success('Item deleted successfully.');
                 fetchCartItems();
                 fetchCartCount()
@@ -174,7 +165,7 @@ const CartManagement = () => {
                         <div className='cart-header'>
                             <h5>Shopping cart</h5>
                             {
-                                flashProduct && flashProduct.every(item => item.selected === 1)
+                                flashProduct && flashProduct.every(item => item.selected === true)
                                     ? <span onClick={allDeCheckHandler}>Deselect all items</span>
                                     : <span onClick={allCheckHandler}>Select all items</span>
                             }
@@ -192,14 +183,12 @@ const CartManagement = () => {
 
                                                 const data = {
                                                     checked: checkedValues,
-                                                    isBundle: false,
                                                     unchecked: unselectedValues,
-                                                    user_token: getLocalToken()
                                                 };
                                                 try {
                                                     setLoading(true);
                                                     const response = await axios.post(API_URL + "cart/change", data);
-                                                    if (response?.data?.data) {
+                                                    if (response?.data?.success) {
                                                         fetchCartItems();
                                                     }
                                                 } catch (error) {
@@ -216,19 +205,19 @@ const CartManagement = () => {
                                                         <Col span={24} key={itm?.id}>
                                                             <Checkbox
                                                                 value={itm?.id}
-                                                                checked={itm?.selected === 1}
+                                                                checked={itm?.selected === true}
                                                             >
                                                                 <div className='cart-item'>
                                                                     <div>
-                                                                        <img src={MEDIA_BASE + itm?.flash_product?.image} />
+                                                                        <img src={MEDIA_BASE + itm?.flashProduct?.image} />
                                                                     </div>
                                                                     <Space direction='vertical' className='cart-product-info'>
-                                                                        <p>{itm?.flash_product?.title}</p>
+                                                                        <p>{itm?.flashProduct?.title}</p>
                                                                         {itm?.options ? <span className='cart-item-options'>{itm.options}</span> : null}
                                                                         <Space className='cart-item-price-container4'>
-                                                                            <strike>৳{itm?.flash_product?.selling}</strike>
-                                                                            <span className='offered-price'>৳{itm?.flash_product?.offered}</span>
-                                                                            <span className='discount-amount'>{calculateDiscount(itm?.flash_product?.selling, itm?.flash_product?.offered)}% Offer</span>
+                                                                            <strike>৳{itm?.flashProduct?.selling}</strike>
+                                                                            <span className='offered-price'>৳{itm?.flashProduct?.offered}</span>
+                                                                            <span className='discount-amount'>{calculateDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered)}% Offer</span>
                                                                         </Space>
                                                                         <Space className='cart-item-action-container'>
                                                                             <Radio.Group>
@@ -256,7 +245,7 @@ const CartManagement = () => {
                                                                         </Space>
                                                                     </Space>
                                                                     <Space direction='vertical' size={0} className='cart-item-calculate'>
-                                                                        <span><b>৳{itm?.flash_product?.offered}</b></span>
+                                                                        <span><b>৳{itm?.flashProduct?.offered}</b></span>
                                                                         <span>x {itm?.quantity}</span>
                                                                     </Space>
                                                                 </div>
@@ -275,10 +264,10 @@ const CartManagement = () => {
                             )}
                         </div>
                         <div className='cart-bottom'>
-                            <h5>Subtotal ({flashProduct?.filter(item => item.selected === 1).length} items)</h5>
+                            <h5>Subtotal ({flashProduct?.filter(item => item.selected === true).length} items)</h5>
                             <span>
                                 <b>৳{
-                                    roundMoney(flashProduct.filter(item => item.selected === 1).reduce((total, item) => total + (item?.quantity * item?.flash_product?.offered), 0))
+                                    roundMoney(flashProduct.filter(item => item.selected === true).reduce((total, item) => total + (item?.quantity * item?.flashProduct?.offered), 0))
                                 }</b>
                             </span>
                         </div>
@@ -286,43 +275,43 @@ const CartManagement = () => {
                     <div>
                         <h5>Checkout</h5>
                         <div>
-                            <span>Subtotal ({flashProduct?.filter(item => item.selected === 1).length} items)</span>
+                            <span>Subtotal ({flashProduct?.filter(item => item.selected === true).length} items)</span>
                             <span style={{ textAlign: 'right' }}>
                                 <b>৳{
-                                    roundMoney(flashProduct.filter(item => item.selected === 1).reduce((total, item) => total + (item?.quantity * item?.flash_product?.offered), 0))
+                                    roundMoney(flashProduct.filter(item => item.selected === true).reduce((total, item) => total + (item?.quantity * item?.flashProduct?.offered), 0))
                                 }</b>
                             </span>
                             <p></p>
                             <span>Total</span>
                             <span style={{ textAlign: 'right' }}>
                                 <b>৳{
-                                    roundMoney(flashProduct.filter(item => item?.selected === 1).reduce((total, item) => total + (item?.quantity * item?.flash_product?.offered), 0))
+                                    roundMoney(flashProduct.filter(item => item?.selected === true).reduce((total, item) => total + (item?.quantity * item?.flashProduct?.offered), 0))
                                 }</b>
                             </span>
                             <Button
                                 style={{
-                                    background: flashProduct.some(item => item.selected === 1) ? 'black' : 'rgba(0, 0, 0, 0.3)',
+                                    background: flashProduct.some(item => item.selected === true) ? 'black' : 'rgba(0, 0, 0, 0.3)',
                                     color: 'white',
-                                    opacity: flashProduct.some(item => item?.selected === 1) ? 1 : 0.9,
+                                    opacity: flashProduct.some(item => item?.selected === true) ? 1 : 0.9,
                                     gridColumn: 'span 2',
                                     padding: '18px',
                                     marginTop: '12px',
-                                    cursor: flashProduct.some(item => item.selected === 1) ? 'pointer' : 'not-allowed',
+                                    cursor: flashProduct.some(item => item.selected === true) ? 'pointer' : 'not-allowed',
                                 }}
-                                disabled={!flashProduct.some(item => item.selected === 1)}
+                                disabled={!flashProduct.some(item => item.selected === true)}
                                 onClick={() => router.push('/shipping')}
                             >
                                 Proceed To Checkout
                             </Button>
 
                         </div>
-                        {flashProduct.some(item => item.selected === 1) ?
+                        {flashProduct.some(item => item.selected === true) ?
                             <div className='cart-savings-notification'>
                                 <span>Your total saving amount on this order</span>
                                 <span>
                                     <b>৳{roundMoney(
-                                        flashProduct.filter(item => item?.selected === 1).reduce((total, item) => total + (item?.quantity * item?.flash_product?.selling), 0) -
-                                        flashProduct.filter(item => item?.selected === 1).reduce((total, item) => total + (item.quantity * item?.flash_product?.offered), 0)
+                                        flashProduct.filter(item => item?.selected === true).reduce((total, item) => total + (item?.quantity * item?.flashProduct?.selling), 0) -
+                                        flashProduct.filter(item => item?.selected === true).reduce((total, item) => total + (item.quantity * item?.flashProduct?.offered), 0)
                                     )}</b>
                                 </span>
                             </div> : ""

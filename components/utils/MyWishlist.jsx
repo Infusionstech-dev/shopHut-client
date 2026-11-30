@@ -27,14 +27,14 @@ const MyWishlist = () => {
                 }
 
                 const response = await axios.get(
-                    `${API_URL}user/wishlist/all?time_zone=Asia%2FDhaka&order_by=created_at&type=desc&page=1`,
+                    `${API_URL}user/wishlist/all`,
                     {
                         headers: { Authorization: `Bearer ${token}` },
                     }
                 );
 
-                if (response.status === 200) {
-                    setWishlist(response?.data?.data?.data || []);
+                if (response?.data?.success) {
+                    setWishlist(response.data.data || []);
                 } else {
                     message.error('Failed to fetch wishlist.');
                 }
