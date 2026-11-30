@@ -2,5 +2,5 @@ import { Brands } from '@/components/Admin/screens/Taxonomies';
 import { RequirePerm } from '@/components/Admin/ui/core';
 
 export default function Page() {
-    return <RequirePerm perm="catalog.view_brand"><Brands /></RequirePerm>;
+    return <RequirePerm perm="brands.view"><Brands /></RequirePerm>;
 }

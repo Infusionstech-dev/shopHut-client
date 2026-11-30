@@ -67,8 +67,8 @@ const Messages = () => {
     const { counts, query, setQuery, notify, reload } = list;
     // The message id from ?open=, kept as text: ids are strings.
     const [open, setOpen] = useState(query.open || null);
-    const canChange = can('content.change_contactmessage');
-    const canDelete = can('content.delete_contactmessage');
+    const canChange = can('messages.update');
+    const canDelete = can('messages.delete');
 
     useEffect(() => {
         if (query.open) {

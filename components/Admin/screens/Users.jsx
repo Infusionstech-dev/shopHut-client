@@ -25,8 +25,8 @@ export const Users = () => {
     const { can, user: me } = useAdmin();
     const list = useListScreen({ endpoint: 'users', screen: 'users', filterKeys: ['role'] });
     const { counts, notify, reload } = list;
-    const canChange = can('accounts.change_user');
-    const canDelete = can('accounts.delete_user');
+    const canChange = can('users.update');
+    const canDelete = can('users.delete');
 
     const remove = async (user) => {
         if (!window.confirm(`You are about to permanently delete the account ${user.email}. Their orders are kept. This cannot be undone.`)) return;
@@ -87,7 +87,7 @@ export const Users = () => {
         <ListScreen
             list={list}
             title="Users"
-            action={can('accounts.add_user') ? { label: 'Add New User', href: '/admin/users/new' } : null}
+            action={can('users.create') ? { label: 'Add New User', href: '/admin/users/new' } : null}
             viewParam="role"
             views={[
                 { key: '', label: 'All', count: counts.all },
@@ -287,7 +287,7 @@ export const UserEdit = ({ mode }) => {
     return (
         <div className="wrap" id="profile-page">
             <h1 className="wp-heading-inline">{title}</h1>
-            {mode === 'edit' && can('accounts.add_user') && <Link className="page-title-action" href="/admin/users/new">Add New User</Link>}
+            {mode === 'edit' && can('users.create') && <Link className="page-title-action" href="/admin/users/new">Add New User</Link>}
             <hr className="wp-header-end" />
             <NoticeArea notice={notice} onDismiss={clearNotice} />
             {!notice && query.message === 'created' && <Notice type="success"><p>New user created.</p></Notice>}

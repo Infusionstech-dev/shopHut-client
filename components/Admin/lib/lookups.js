@@ -13,12 +13,20 @@ export function invalidateLookup(name) {
     cache.delete(name);
 }
 
+// Every row of a list: the API gives at most 100 a page, so the other pages follow.
+async function loadAll(endpoint) {
+    const first = await api.page(endpoint, { limit: 100, page: 1 });
+    const pages = first.meta?.totalPages || 1;
+    const rest = await Promise.all(
+        Array.from({ length: pages - 1 }, (_, index) => api.page(endpoint, { limit: 100, page: index + 2 }))
+    );
+    return [first, ...rest].flatMap((page) => page.rows);
+}
+
 function load(name) {
     const hit = cache.get(name);
     if (hit && Date.now() - hit.at < TTL) return hit.promise;
-    const promise = api
-        .get(ENDPOINTS[name], { per_page: 200 })
-        .then((page) => page.data)
+    const promise = loadAll(ENDPOINTS[name])
         .catch(() => {
             cache.delete(name);
             return []; // e.g. no permission to view brands: the dropdown stays empty
@@ -49,10 +57,10 @@ export function useLookups(...names) {
 export function CategoryOptions({ categories, topLevelOnly = false, exclude }) {
     return categories
         // Compared as text: `exclude` comes from the address, the ids from the API.
-        .filter((category) => (!topLevelOnly || !category.parent) && String(category.id) !== String(exclude))
+        .filter((category) => (!topLevelOnly || !category.parentId) && String(category.id) !== String(exclude))
         .map((category) => (
             <option key={category.id} value={category.id}>
-                {category.parent ? `   — ${category.title}` : category.title}
+                {category.parentId ? `   — ${category.title}` : category.title}
             </option>
         ));
 }

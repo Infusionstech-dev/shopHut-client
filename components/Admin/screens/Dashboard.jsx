@@ -37,7 +37,7 @@ function WelcomePanel({ onDismiss, can }) {
                         <div className="welcome-panel-column-content">
                             <h3>Sell something new</h3>
                             <p>Add products with photos, prices, stock and options such as size or colour.</p>
-                            {can('catalog.add_product') && <Link href="/admin/products/new">Add a product</Link>}
+                            {can('products.create') && <Link href="/admin/products/new">Add a product</Link>}
                         </div>
                     </div>
                     <div className="welcome-panel-column">
@@ -45,7 +45,7 @@ function WelcomePanel({ onDismiss, can }) {
                         <div className="welcome-panel-column-content">
                             <h3>Handle orders</h3>
                             <p>Confirm new orders, move them along to delivery and record cash payments.</p>
-                            {can('orders.view_order') && <Link href="/admin/orders?status=pending">See new orders</Link>}
+                            {can('orders.view') && <Link href="/admin/orders?status=pending">See new orders</Link>}
                         </div>
                     </div>
                     <div className="welcome-panel-column">
@@ -53,7 +53,7 @@ function WelcomePanel({ onDismiss, can }) {
                         <div className="welcome-panel-column-content">
                             <h3>Make the shop yours</h3>
                             <p>Change the home page banners, the menu links and your delivery charges.</p>
-                            {can('content.view_banner') && <Link href="/admin/appearance/banners">Customize home banners</Link>}
+                            {can('banners.view') && <Link href="/admin/appearance/banners">Customize home banners</Link>}
                         </div>
                     </div>
                 </div>

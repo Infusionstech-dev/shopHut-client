@@ -2,5 +2,5 @@ import { UserEdit } from '@/components/Admin/screens/Users';
 import { RequirePerm } from '@/components/Admin/ui/core';
 
 export default function Page() {
-    return <RequirePerm perm="accounts.add_user"><UserEdit mode="new" /></RequirePerm>;
+    return <RequirePerm perm="users.create"><UserEdit mode="new" /></RequirePerm>;
 }

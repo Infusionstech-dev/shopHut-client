@@ -376,13 +376,13 @@ const ProductEdit = ({ isNew = false }) => {
     const storefrontUrl = id ? `/products/details?product_id=${id}` : null;
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const published = product?.is_active;
-    const canSave = isNew ? can('catalog.add_product') : can('catalog.change_product');
+    const canSave = isNew ? can('products.create') : can('products.update');
 
     return (
         <div className="wrap">
             <PageHeader
                 title={isNew ? 'Add new product' : 'Edit product'}
-                action={!isNew && can('catalog.add_product') ? { label: 'Add New Product', href: '/admin/products/new' } : null}
+                action={!isNew && can('products.create') ? { label: 'Add New Product', href: '/admin/products/new' } : null}
             />
             <NoticeArea notice={notice} onDismiss={clearNotice} />
             {!notice && MESSAGES[query.message] && (
@@ -487,7 +487,7 @@ const ProductEdit = ({ isNew = false }) => {
                                                     Last modified: <strong>{dateTime(product.updated_at)}</strong>
                                                 </div>
                                             )}
-                                            {!isNew && can('catalog.add_product') && (
+                                            {!isNew && can('products.create') && (
                                                 <div className="misc-pub-section">
                                                     <button type="button" className="button-link" onClick={duplicate}>Copy to a new draft</button>
                                                 </div>
@@ -497,7 +497,7 @@ const ProductEdit = ({ isNew = false }) => {
                                     </div>
                                     <div id="major-publishing-actions">
                                         <div id="delete-action">
-                                            {!isNew && can('catalog.delete_product') && (
+                                            {!isNew && can('products.delete') && (
                                                 <button type="button" className="button-link submitdelete deletion" onClick={remove}>Delete permanently</button>
                                             )}
                                         </div>
@@ -521,7 +521,7 @@ const ProductEdit = ({ isNew = false }) => {
                                     categories={lookups.categories}
                                     value={form.category}
                                     onChange={(category) => setForm({ ...form, category })}
-                                    canAdd={can('catalog.add_category')}
+                                    canAdd={can('categories.create')}
                                     onAdded={(category) => {
                                         lookups.refresh('categories');
                                         setForm((state) => ({ ...state, category: category.id }));
@@ -535,7 +535,7 @@ const ProductEdit = ({ isNew = false }) => {
                                     <option value="">— No brand —</option>
                                     {lookups.brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.title}</option>)}
                                 </select>
-                                {can('catalog.view_brand') && <p className="howto"><Link href="/admin/products/brands">Manage brands</Link></p>}
+                                {can('brands.view') && <p className="howto"><Link href="/admin/products/brands">Manage brands</Link></p>}
                             </Postbox>
 
                             <Postbox id="product_storediv" title="Store">
@@ -678,7 +678,7 @@ const ProductEdit = ({ isNew = false }) => {
                                                     <label />
                                                     <span className="description">
                                                         Charged once per order; if an order mixes rules, the first product’s rule applies.{' '}
-                                                        {can('catalog.view_shippingrule') && <Link href="/admin/settings?tab=shipping">Edit shipping rules</Link>}
+                                                        {can('shippingRules.view') && <Link href="/admin/settings?tab=shipping">Edit shipping rules</Link>}
                                                     </span>
                                                 </p>
                                             </div>

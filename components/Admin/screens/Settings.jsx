@@ -115,7 +115,7 @@ function ShippingSettings({ notify }) {
         <>
             <h2 className="wc-shipping-zones-heading">
                 Shipping rules
-                {can('catalog.add_shippingrule') && (
+                {can('shippingRules.create') && (
                     <button type="button" className="page-title-action" onClick={() => setEditing({ rule: null })}>Add shipping rule</button>
                 )}
             </h2>
@@ -157,10 +157,10 @@ function ShippingSettings({ notify }) {
                                     <Link href="/admin/products">{numberFormat(rule.product_count)}</Link>
                                 </td>
                                 <td className="wc-shipping-zone-actions">
-                                    {can('catalog.change_shippingrule') && (
+                                    {can('shippingRules.update') && (
                                         <button type="button" className="button-link" onClick={() => setEditing({ rule })}>Edit</button>
                                     )}
-                                    {can('catalog.delete_shippingrule') && data.data.length > 1 && (
+                                    {can('shippingRules.delete') && data.data.length > 1 && (
                                         <>
                                             {' | '}
                                             <button type="button" className="button-link submitdelete" onClick={() => remove(rule)}>Delete</button>
@@ -194,7 +194,7 @@ const Settings = () => {
     const [notice, notify, clearNotice] = useNotice();
     const tabs = [
         { key: 'general', label: 'General', href: '/admin/settings' },
-        ...(can('catalog.view_shippingrule') ? [{ key: 'shipping', label: 'Shipping', href: '/admin/settings?tab=shipping' }] : []),
+        ...(can('shippingRules.view') ? [{ key: 'shipping', label: 'Shipping', href: '/admin/settings?tab=shipping' }] : []),
         { key: 'integration', label: 'Integration', href: '/admin/settings?tab=integration' },
     ];
     const tab = tabs.find((item) => item.key === query.tab)?.key || 'general';

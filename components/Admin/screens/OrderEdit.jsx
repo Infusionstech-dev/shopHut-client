@@ -88,7 +88,7 @@ const OrderEdit = () => {
     const [query] = useQueryState();
     const id = query.id;
     const { can } = useAdmin();
-    const canChange = can('orders.change_order');
+    const canChange = can('orders.update');
     const { data: order, error, reload, setData } = useFetch(() => api.get(`orders/${id}`), [id]);
     const [notice, notify, clearNotice] = useNotice();
     const [form, setForm] = useState(null);
@@ -158,7 +158,7 @@ const OrderEdit = () => {
 
     return (
         <div className="wrap">
-            <PageHeader title="Edit Order" action={can('orders.add_order') ? { label: 'Add order', href: '/admin/orders/new' } : null} />
+            <PageHeader title="Edit Order" action={can('orders.create') ? { label: 'Add order', href: '/admin/orders/new' } : null} />
             <NoticeArea notice={notice} onDismiss={clearNotice} />
             {!notice && query.message === 'created' && (
                 <Notice type="success">
@@ -393,7 +393,7 @@ const OrderEdit = () => {
                                     </div>
                                 )}
                                 <div id="major-publishing-actions">
-                                    {can('orders.delete_order') && (
+                                    {can('orders.delete') && (
                                         <div id="delete-action">
                                             <button type="button" className="button-link submitdelete deletion" onClick={remove}>Delete permanently</button>
                                         </div>

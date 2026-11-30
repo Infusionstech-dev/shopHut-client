@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
-import { api, tokenStore } from './lib/api';
+import { getAccessToken, refreshSession, signIn } from './lib/api';
 import { cx } from './ui/core';
 
 // Only send people on to admin pages after logging in (never to another site).
@@ -24,7 +24,19 @@ const AdminLogin = () => {
 
     useEffect(() => {
         document.title = 'Log In ‹ Store Admin';
-        if (tokenStore.get() && !params.get('reauth')) router.replace(redirectTo);
+        if (params.get('reauth') || params.get('loggedout')) return undefined;
+        // Still signed in (this page, or the refresh cookie from "Remember Me"): straight on.
+        if (getAccessToken()) {
+            router.replace(redirectTo);
+            return undefined;
+        }
+        let active = true;
+        refreshSession().then((user) => {
+            if (active && user) router.replace(redirectTo);
+        });
+        return () => {
+            active = false;
+        };
     }, [params, redirectTo, router]);
 
     const submit = async (event) => {
@@ -37,8 +49,7 @@ const AdminLogin = () => {
         setBusy(true);
         setError(null);
         try {
-            const body = await api.post('auth/login', { email, password }, { skipAuthRedirect: true });
-            tokenStore.set(body.data.token, remember);
+            await signIn({ email, password, remember });
             router.replace(redirectTo);
         } catch (failure) {
             setError(failure.message);
