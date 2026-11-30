@@ -2,14 +2,14 @@
 
 The shop customers use, plus the store's admin panel under `/admin`. Next.js 14 (App Router),
 exported as a static site. The shop uses Ant Design; the admin panel follows the look of the
-WordPress/WooCommerce admin. All data comes from the Django API in
-[`../backend`](../backend/README.md), there's no database here.
+WordPress/WooCommerce admin. All data comes from the v2 API in
+[`../backend-v2`](../backend-v2/README.md), there's no database here.
 
 ## Requirements
 
 - Node.js 18.17 or newer
 - Yarn 1 (`npm install -g yarn`)
-- The backend running on http://localhost:8000 (unless you use [demo mode](#demo-mode-no-backend))
+- The backend running on http://localhost:5000 (unless you use [demo mode](#demo-mode-no-backend))
 
 ## Running it
 
@@ -20,7 +20,7 @@ yarn dev          # http://localhost:5177
 ```
 
 The admin panel is at http://localhost:5177/admin. Log in with a staff account; the first one is
-created with `python manage.py createsuperuser` in `backend/`.
+created with `npm run create-admin` in `backend-v2/`.
 
 ## Configuration
 
@@ -29,8 +29,8 @@ The defaults point at the local backend. To change them, copy `.env.example` to 
 
 | Variable | Default | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1/` | The Django API |
-| `NEXT_PUBLIC_MEDIA_URL` | `http://localhost:8000/media/` | Where the backend serves uploaded images (its `MEDIA_URL`) |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:5000/api/v1/` | The v2 API (`../backend-v2`) |
+| `NEXT_PUBLIC_MEDIA_URL` | `http://localhost:5000/media/` | Where uploaded images are served: the v2 API's `/media/` in development, the image bucket's public address in production |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:5177` | The shop's own address, used for the canonical URL, link previews, `robots.txt` and the sitemap. Set it for production builds |
 | `NEXT_PUBLIC_USE_MOCK` | `false` | `true` runs the shop without a backend ([demo mode](#demo-mode-no-backend)). The admin panel always needs the backend |
 
