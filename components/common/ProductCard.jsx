@@ -1,6 +1,7 @@
 'use client';
 
 import { API_URL, MEDIA_BASE } from '@/constant/apiEndpoint';
+import { useAppContext } from '@/context/AppContext';
 import { calculateDiscount } from '@/utils/helper';
 import { CloseOutlined, SyncOutlined } from '@ant-design/icons';
 import { message, Spin } from 'antd';
@@ -11,13 +12,13 @@ import { Rating } from 'react-simple-star-rating';
 
 const ProductCard = ({ data, isBorder = false, isBlackBg = false, isCompared = false, removeFromCompare=null }) => {
     const [loading, setLoading] = useState(false);
+    const { isLoggedIn } = useAppContext();
 
     const addToCompare = async (productId) => {
 
         setLoading(true)
         try {
-            const token = localStorage.getItem('token');
-            if (!token) {
+            if (!isLoggedIn) {
                 message.error('You are not logged in. Please log in to add items to your compare list.');
                 return;
             }

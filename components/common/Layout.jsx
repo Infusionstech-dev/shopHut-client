@@ -4,27 +4,12 @@ import React, { useEffect } from 'react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import { getLocalToken } from '@/utils/helper';
-import { useAppContext } from '@/context/AppContext';
-import { useRouter } from 'next/navigation';
 
+// Google login no longer comes back with a token in the address: the backend sets the refresh
+// cookie, and the refresh on page load (context/AppContext.js) signs the customer in.
 const Layout = ({children}) => {
-    const router = useRouter();
-    const { setIsLoggedIn } = useAppContext();
-
-    const handleRedirect = () => {
-        const queryParams = new URLSearchParams(window.location.search);
-        const token = queryParams.get('token');
-        const email = queryParams.get('email');
-    
-        if (token && email) {
-          localStorage.setItem('token', token);
-          setIsLoggedIn(true);
-          router.push('/');
-        }
-      };
-
     useEffect(()=>{
-        handleRedirect();
+        // Make sure this browser has its guest token before anything is added to the cart.
         getLocalToken();
     },[])
 

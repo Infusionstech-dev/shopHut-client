@@ -21,24 +21,15 @@ const ForgotPassword = () => {
     const finishHandler = async (values) => {
         setLoading(true);
         try {
-            const response = await axios.post(
-                `${API_URL}user/forgot-password`,
-                values,
-                {
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-            if (response?.data?.status === 201) {
-                message.warning(response?.data?.message);
-            } else {
-                if (response?.data?.data) {
-                    setIsResetPage(true);
-                    setTimeout(() => {
-                        passForm.setFieldValue('email', response?.data?.data)
-                    }, 100);
-                }
+            // The answer is the same whether or not the email has an account (so this page cannot
+            // be used to find out who is registered): move on to the code step either way.
+            const response = await axios.post(`${API_URL}auth/forgot-password`, { email: values?.email });
+            if (response?.data?.success) {
+                message.success(response?.data?.message);
+                setIsResetPage(true);
+                setTimeout(() => {
+                    passForm.setFieldValue('email', values?.email)
+                }, 100);
             }
             form.resetFields();
         } catch (error) {
@@ -61,22 +52,12 @@ const ForgotPassword = () => {
 
         setLoading(true);
         try {
-            const response = await axios.post(
-                `${API_URL}user/update-password`,
-                values,
-                {
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-            if (response?.data?.status === 201) {
-                message.warning(response?.data?.message);
-            } else {
-                if (response?.data?.data) {
-                    setIsResetPage(false);
-                    setIsVerifiedPage(true);
-                }
+            // Sets the new password with the emailed code and signs the account out everywhere; the
+            // customer then signs in with the new password.
+            const response = await axios.post(`${API_URL}auth/reset-password`, values);
+            if (response?.data?.success) {
+                setIsResetPage(false);
+                setIsVerifiedPage(true);
             }
             form.resetFields();
         } catch (error) {
