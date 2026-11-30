@@ -13,7 +13,8 @@ const TopSellingProducts = ({ data }) => {
         <div className='top-selling-product-container'>
             <div className='section-title'>
                 <h5>Top Selling products</h5>
-                <Link href={`products?collections=3`}>Show all</Link>
+                {/* The collection's own id, as the other two sections link: ids are strings, not Django's 1, 2, 3. */}
+                <Link href={data?.id ? `/products?collections=${data.id}` : '/products'}>Show all</Link>
             </div>
             <div>
                 {

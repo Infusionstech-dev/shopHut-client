@@ -65,13 +65,14 @@ const Messages = () => {
     const { can, refreshUser } = useAdmin();
     const list = useListScreen({ endpoint: 'messages', screen: 'messages' });
     const { counts, query, setQuery, notify, reload } = list;
-    const [open, setOpen] = useState(query.open ? Number(query.open) : null);
+    // The message id from ?open=, kept as text: ids are strings.
+    const [open, setOpen] = useState(query.open || null);
     const canChange = can('content.change_contactmessage');
     const canDelete = can('content.delete_contactmessage');
 
     useEffect(() => {
         if (query.open) {
-            setOpen(Number(query.open));
+            setOpen(query.open);
             setQuery({ open: undefined }, { replace: true });
         }
     }, [query.open, setQuery]);

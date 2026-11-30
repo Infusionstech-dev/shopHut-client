@@ -33,7 +33,8 @@ function buildPayload(fields, values, original) {
         } else if (field.type === 'number') {
             data[field.name] = value === '' ? 0 : Number(value);
         } else if (field.type === 'parent') {
-            data[field.name] = value ? Number(value) : null;
+            // A record id as the API gave it: a string, never a number.
+            data[field.name] = value || null;
         } else {
             data[field.name] = value;
         }
@@ -286,7 +287,7 @@ function TermEdit({ config, id }) {
                                         value={values[field.name]}
                                         onChange={(value) => setValues((state) => ({ ...state, [field.name]: value }))}
                                         categories={categories || []}
-                                        exclude={Number(id)}
+                                        exclude={id}
                                         idPrefix="edit"
                                     />
                                     <FieldError error={error} field={field.name} />
