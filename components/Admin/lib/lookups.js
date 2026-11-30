@@ -48,7 +48,8 @@ export function useLookups(...names) {
 /** <option>s for categories in tree order, sub-categories indented as in WordPress. */
 export function CategoryOptions({ categories, topLevelOnly = false, exclude }) {
     return categories
-        .filter((category) => (!topLevelOnly || !category.parent) && category.id !== exclude)
+        // Compared as text: `exclude` comes from the address, the ids from the API.
+        .filter((category) => (!topLevelOnly || !category.parent) && String(category.id) !== String(exclude))
         .map((category) => (
             <option key={category.id} value={category.id}>
                 {category.parent ? `   — ${category.title}` : category.title}

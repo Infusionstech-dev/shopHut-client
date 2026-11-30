@@ -217,7 +217,7 @@ export const UserEdit = ({ mode }) => {
     useUnsavedChanges(Boolean(form && (JSON.stringify(form) !== initial || (passwordOpen && password && !isNew)) && !busy));
 
     // Your own account is edited on the Profile screen, as in WordPress.
-    const editingSelf = mode === 'edit' && Number(id) === me.id;
+    const editingSelf = mode === 'edit' && Boolean(id) && String(id) === String(me.id);
     useEffect(() => {
         if (editingSelf) router.replace('/admin/profile');
     }, [editingSelf, router]);

@@ -89,7 +89,7 @@ function CategoryBox({ categories, value, onChange, canAdd, onAdded }) {
     const add = async () => {
         if (!title.trim()) return;
         try {
-            const body = await api.post('categories', { title, parent: parent ? Number(parent) : null });
+            const body = await api.post('categories', { title, parent: parent || null });
             invalidateLookup('categories');
             onAdded(body.data);
             setTitle('');
