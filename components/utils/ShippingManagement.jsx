@@ -3,7 +3,7 @@
 import { Button, Checkbox, Col, Form, Input, message, Modal, Radio, Row, Select, Space, Spin } from 'antd';
 import React, { useEffect, useState } from 'react';
 import NoProduct from '../common/NoProduct';
-import { calculateDiscount, getLocalToken, roundMoney } from '@/utils/helper';
+import { calculateDiscount, roundMoney } from '@/utils/helper';
 import { API_URL, MEDIA_BASE } from '@/constant/apiEndpoint';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -34,20 +34,19 @@ const ShippingManagement = () => {
     const [coupon, setCoupon] = useState(null);
 
     // Delivery charge for the chosen area, as configured in the backend.
-    const shippingPlaces = flashProduct?.find(itm => itm?.selected === 1)?.flash_product?.shipping_rule?.shipping_places;
+    const shippingPlaces = flashProduct?.find(itm => itm?.selected === true)?.flashProduct?.shippingRule?.shippingPlaces;
     const shippingCharge = +(shippingPlaces?.find(itm => itm?.state === area)?.price ?? DEFAULT_SHIPPING_CHARGE[area]);
 
     // Totals. A coupon takes money off the products, and may waive the delivery charge.
-    const selectedLines = flashProduct.filter(item => item?.selected === 1);
-    const subtotal = selectedLines.reduce((total, item) => total + (item?.quantity * item?.flash_product?.offered), 0);
-    const delivery = coupon?.free_shipping ? 0 : shippingCharge;
+    const selectedLines = flashProduct.filter(item => item?.selected === true);
+    const subtotal = selectedLines.reduce((total, item) => total + (item?.quantity * item?.flashProduct?.offered), 0);
+    const delivery = coupon?.freeShipping ? 0 : shippingCharge;
     const discount = coupon ? +coupon.discount : 0;
 
     const fetchCartItems = async () => {
         setLoading(true);
         try {
-            const token = getLocalToken();
-            const response = await axios.get(`${API_URL}cart/by-user?user_token=${token}`);
+            const response = await axios.get(`${API_URL}cart/by-user`);
             if (response?.data?.data?.length) {
                 setFlashProduct(response?.data?.data);
             }
@@ -74,7 +73,7 @@ const ShippingManagement = () => {
     useEffect(() => {
         if (flashProduct?.length) {
             const cartListID = flashProduct
-                .map(itm => itm?.selected === 1 ? itm?.id : undefined)
+                .map(itm => itm?.selected === true ? itm?.id : undefined)
                 .filter(id => id !== undefined);
 
             form.setFieldValue('cartList', cartListID);
@@ -83,27 +82,17 @@ const ShippingManagement = () => {
 
     const proceedToCheckOut = (productList) => {
         addressForm.validateFields().then((addressValues) => {
-            const { flash_product } = flashProduct?.find(itm => itm?.selected === 1);
+            // The delivery area is priced from the first ticked line's product, as on the server.
+            const { flashProduct: product } = flashProduct?.find(itm => itm?.selected === true);
             const formData = {
+                // Only the ticked lines are checked out.
+                cart: productList?.filter(item => item?.selected === true).map(item => item.id),
                 name: addressValues?.name,
                 phone: addressValues?.phone,
+                address1: addressValues?.address_1,
                 state: addressValues?.area,
-                shipping_place_id: flash_product?.shipping_rule?.shipping_places?.find(itm => itm?.state === addressValues?.area)?.id,
-                selected_address: -1,
+                shippingPlaceId: product?.shippingRule?.shippingPlaces?.find(itm => itm?.state === addressValues?.area)?.id || null,
                 country: "BD",
-                address_1: addressValues?.address_1,
-                user_token: getLocalToken(),
-                cart: productList?.reduce((acc, item) => {
-                    if (item?.selected === 1) {
-                        acc[item.id] = {
-                            "cart": item.id,
-                            shipping_type: item?.shipping_type,
-                            single_shipping: true,
-                            shipping_place: flash_product?.shipping_rule?.shipping_places?.find(itm => itm?.state === addressValues?.area),
-                        };
-                    }
-                    return acc;
-                }, {})
             };
 
             localStorage.setItem('userAddress', JSON.stringify(addressValues));
@@ -111,19 +100,11 @@ const ShippingManagement = () => {
 
             axios
                 .post(`${API_URL}cart/update-shipping`, formData)
-                .then((response) => {
-                    const data = {
-                        user_token: getLocalToken(),
-                        order_method: 2,
-                        voucher: coupon?.code || null,
-                        time_zone: "Asia/Dhaka"
-                    };
-
-                    axios.post(API_URL + "order/action", {
-                        data: JSON.stringify(data),
-                    })
+                .then(() => {
+                    // Cash on delivery (2), the only method for now; the server prices the order.
+                    axios.post(API_URL + "order/action", { orderMethod: 2, voucher: coupon?.code || null })
                         .then(res => {
-                            if (res?.data?.data?.id) {
+                            if (res?.data?.success) {
                                 message.success("Order confirmed successfully.");
                                 fetchCartCount();
                                 router.push(`/profile?tab=4&order_id=${res?.data?.data?.id}`)
@@ -151,12 +132,12 @@ const ShippingManagement = () => {
     //         selected_address: address?.find(itm => itm?.selected)?.id,
     //         user_token: getLocalToken(),
     // cart: productList?.reduce((acc, item) => {
-    //     if(item?.selected === 1){
+    //     if(item?.selected === true){
     //         acc[item.id] = { 
     //             "cart": item.id, 
-    //             shipping_type: item?.shipping_type,
+    //             shippingType: item?.shippingType,
     //             single_shipping: true,
-    //             shipping_place: item?.flash_product?.shipping_rule?.shipping_places?.find(itm => itm?.state === address?.find(adrs => adrs?.selected)?.state),
+    //             shippingPlace: item?.flashProduct?.shippingRule?.shippingPlaces?.find(itm => itm?.state === address?.find(adrs => adrs?.selected)?.state),
     //          };
     //     }
     //     return acc;
@@ -329,7 +310,7 @@ const ShippingManagement = () => {
                                     <h5>Order Summary</h5>
                                 </div>
                                 <div className='cart-items2'>
-                                    {flashProduct?.filter(item => item.selected === 1)?.length ? (
+                                    {flashProduct?.filter(item => item.selected === true)?.length ? (
                                         <Form form={form}>
                                             <Form.Item name={'cartList'}>
                                                 <Checkbox.Group
@@ -342,13 +323,12 @@ const ShippingManagement = () => {
 
                                                         const data = {
                                                             checked: checkedValues,
-                                                            isBundle: false,
                                                             unchecked: unselectedValues
                                                         };
                                                         try {
                                                             setLoading(true);
                                                             const response = await axios.post(API_URL + "cart/change", data);
-                                                            if (response?.data?.data) {
+                                                            if (response?.data?.success) {
                                                                 fetchCartItems();
                                                             }
                                                         } catch (error) {
@@ -361,23 +341,23 @@ const ShippingManagement = () => {
                                                 >
                                                     <Row gutter={[0, 24]}>
 
-                                                        {flashProduct?.filter(itm => itm?.selected === 1)?.map(itm => {
+                                                        {flashProduct?.filter(itm => itm?.selected === true)?.map(itm => {
                                                             return (
                                                                 <Col span={24} key={itm?.id}>
                                                                     {/* <Checkbox
                                                                         value={itm?.id}
-                                                                        checked={itm?.selected === 1}
+                                                                        checked={itm?.selected === true}
                                                                     > */}
                                                                         <div className='cart-item'>
                                                                             <div>
-                                                                                <img src={MEDIA_BASE + itm?.flash_product?.image} />
+                                                                                <img src={MEDIA_BASE + itm?.flashProduct?.image} />
                                                                             </div>
                                                                             <Space direction='vertical' className='cart-product-info'>
-                                                                                <p>{itm?.flash_product?.title}</p>
+                                                                                <p>{itm?.flashProduct?.title}</p>
                                                                                 {itm?.options ? <span className='cart-item-options'>{itm.options}</span> : null}
                                                                                 <Space className='cart-item-price-container2'>
-                                                                                    <span className='amount-span'>৳{itm?.flash_product?.offered}</span>
-                                                                                    <span className='discount-span'>{calculateDiscount(itm?.flash_product?.selling, itm?.flash_product?.offered)}% Offer</span>
+                                                                                    <span className='amount-span'>৳{itm?.flashProduct?.offered}</span>
+                                                                                    <span className='discount-span'>{calculateDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered)}% Offer</span>
                                                                                 </Space>
                                                                                 <Space className='cart-item-action-container'>
                                                                                     <Radio.Group defaultValue={1}>
@@ -388,7 +368,7 @@ const ShippingManagement = () => {
                                                                                 </Space>
                                                                             </Space>
                                                                             <Space direction='vertical' size={0} className='cart-item-calculate'>
-                                                                                <span><b>৳{itm?.flash_product?.offered}</b></span>
+                                                                                <span><b>৳{itm?.flashProduct?.offered}</b></span>
                                                                                 <span>x {itm?.quantity}</span>
                                                                             </Space>
                                                                         </div>
@@ -417,7 +397,7 @@ const ShippingManagement = () => {
                                 </span>
                                 <span>Shipping</span>
                                 <span style={{ textAlign: 'right' }}>
-                                    <b>{coupon?.free_shipping ? 'Free' : `৳${shippingCharge}`}</b>
+                                    <b>{coupon?.freeShipping ? 'Free' : `৳${shippingCharge}`}</b>
                                 </span>
                                 {discount > 0 && (
                                     <>
@@ -442,15 +422,15 @@ const ShippingManagement = () => {
                                 </span>
                                 <Button
                                     style={{
-                                        background: flashProduct.some(item => item.selected === 1) ? 'black' : 'rgba(0, 0, 0, 0.3)',
+                                        background: flashProduct.some(item => item.selected === true) ? 'black' : 'rgba(0, 0, 0, 0.3)',
                                         color: 'white',
-                                        opacity: flashProduct.some(item => item?.selected === 1) ? 1 : 0.9,
+                                        opacity: flashProduct.some(item => item?.selected === true) ? 1 : 0.9,
                                         gridColumn: 'span 2',
                                         padding: '18px',
                                         marginTop: '12px',
-                                        cursor: flashProduct.some(item => item.selected === 1) ? 'pointer' : 'not-allowed',
+                                        cursor: flashProduct.some(item => item.selected === true) ? 'pointer' : 'not-allowed',
                                     }}
-                                    disabled={!flashProduct.some(item => item.selected === 1)}
+                                    disabled={!flashProduct.some(item => item.selected === true)}
                                     onClick={() => proceedToCheckOut(flashProduct)}
                                     icon={<CheckCircleFilled />}
                                 >
@@ -469,13 +449,13 @@ const ShippingManagement = () => {
                         </Button>
 
                             </div>
-                            {flashProduct.some(item => item.selected === 1) ?
+                            {flashProduct.some(item => item.selected === true) ?
                                 <div className='cart-savings-notification'>
                                     <span>Your total saving amount on this order</span>
                                     <span>
                                         <b>৳{roundMoney(
-                                            flashProduct.filter(item => item?.selected === 1).reduce((total, item) => total + (item?.quantity * item?.flash_product?.selling), 0) -
-                                            flashProduct.filter(item => item?.selected === 1).reduce((total, item) => total + (item.quantity * item?.flash_product?.offered), 0)
+                                            flashProduct.filter(item => item?.selected === true).reduce((total, item) => total + (item?.quantity * item?.flashProduct?.selling), 0) -
+                                            flashProduct.filter(item => item?.selected === true).reduce((total, item) => total + (item.quantity * item?.flashProduct?.offered), 0)
                                         )}</b>
                                     </span>
                                 </div> : ""

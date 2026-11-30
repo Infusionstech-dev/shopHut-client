@@ -27,14 +27,14 @@ const FollowingStores = () => {
                 }
 
                 const response = await axios.get(
-                    `${API_URL}user/store/following-list?time_zone=Asia%2FDhaka&order_by=created_at&type=desc&page=1`,
+                    `${API_URL}user/store/following-list`,
                     {
                         headers: { Authorization: `Bearer ${token}` },
                     }
                 );
 
-                if (response.status === 200) {
-                    setStores(response?.data?.data?.data || []);
+                if (response?.data?.success) {
+                    setStores(response.data.data || []);
                 } else {
                     message.error('Failed to fetch stores.');
                 }
@@ -64,7 +64,7 @@ const FollowingStores = () => {
                                     <Typography.Text
                                     style={{ marginTop: '6px', display: 'inline-block', fontSize: '12px' }}
                                     >Member since</Typography.Text>
-                                    <p style={{ margin: '0' }}> <b>{formatDate(store?.store?.created_at)}</b> </p>
+                                    <p style={{ margin: '0' }}> <b>{formatDate(store?.store?.createdAt)}</b> </p>
                                     </div>
                                     <Button
                                     onClick={()=> router.push(`/shop/details?slug=${store?.slug}`)}

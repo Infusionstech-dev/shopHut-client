@@ -12,7 +12,7 @@ import { Rating } from 'react-simple-star-rating';
 const ProductCard = ({ data, isBorder = false, isBlackBg = false, isCompared = false, removeFromCompare=null }) => {
     const [loading, setLoading] = useState(false);
 
-    const addToCompare = async (product_id) => {
+    const addToCompare = async (productId) => {
 
         setLoading(true)
         try {
@@ -22,17 +22,11 @@ const ProductCard = ({ data, isBorder = false, isBlackBg = false, isCompared = f
                 return;
             }
 
-            const response = await axios.post(
-                `${API_URL}user/compare-list/action`,
-                { product_id },
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            );
+            const response = await axios.post(`${API_URL}user/compare-list/action`, { productId });
 
             // The button adds or removes; the response lists what is in the compare list now.
-            if (response?.data.status === 200) {
-                if (response?.data?.data?.includes(product_id)) {
+            if (response?.data?.success) {
+                if (response?.data?.data?.includes(productId)) {
                     message.success('Product added to compare list successfully.');
                 } else {
                     message.info('Product removed from compare list.');

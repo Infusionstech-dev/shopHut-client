@@ -7,11 +7,12 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import NoProduct from '../common/NoProduct';
 import { API_URL } from '@/constant/apiEndpoint';
+import { formatDate } from '@/utils/helper';
 
 // "৳100 off", "10% off", "Free delivery", or "৳100 off + free delivery".
 const voucherValue = (voucher) => {
     const off = voucher?.price > 0 ? (voucher?.type === 'percent' ? `${voucher.price}% off` : `৳${voucher.price} off`) : '';
-    if (voucher?.free_shipping === 1) return off ? `${off} + free delivery` : 'Free delivery';
+    if (voucher?.freeShipping === true) return off ? `${off} + free delivery` : 'Free delivery';
     return off;
 };
 
@@ -33,14 +34,15 @@ const Vouchers = () => {
                 // }
 
                 const response = await axios.get(
-                    `${API_URL}user/user-vouchers?time_zone=Asia%2FDhaka&order_by=created_at&type=desc&page=1`,
+                    `${API_URL}user/user-vouchers`,
                     // {
                     //     headers: { Authorization: `Bearer ${token}` },
                     // }
                 );
 
-                if (response.status === 200) {
-                    setVouchers(response?.data?.data?.data || []);
+                if (response?.data?.success) {
+                    // Every coupon usable now, whole (not paginated).
+                    setVouchers(response.data.data || []);
                 } else {
                     message.error('Failed to fetch vouchers.');
                 }
@@ -94,8 +96,8 @@ const Vouchers = () => {
                                     { copied ? "Copied" : "Copy" }
                                 </button>
 
-                                <span style={{ color: '#555' }}>Min spend <b>৳{voucher?.min_spend}</b></span>
-                                <span style={{ color: "#A12321", fontSize: '13px' }}>Valid {voucher?.end_time}</span>
+                                <span style={{ color: '#555' }}>Min spend <b>৳{voucher?.minSpend}</b></span>
+                                <span style={{ color: "#A12321", fontSize: '13px' }}>Valid till {formatDate(voucher?.endTime)}</span>
                             </div>
                         ))}
                     </ul>

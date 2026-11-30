@@ -13,18 +13,14 @@ const OrderTrack = () => {
 
     const finishHandler = async (val) => {
         // Encoded: codes are shown as "#2026...", and a bare # would end the URL.
-        const api = `${API_URL}track-order?tracking_id=${encodeURIComponent(val?.code?.trim() || '')}`;
-        const token = localStorage.getItem("token");
+        // Anyone with the order number can track it: no sign-in or guest token is needed.
+        const api = `${API_URL}track-order?trackingId=${encodeURIComponent(val?.code?.trim() || '')}`;
 
         try {
             setLoading(true);
-            const response = await axios.get(api, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
+            const response = await axios.get(api);
             message.success(response?.data?.message);
-            if (response?.data?.status) {
+            if (response?.data?.success) {
                 setOrderData(response?.data?.data)
             }
         } catch (error) {
@@ -112,12 +108,12 @@ const OrderTrack = () => {
                                 {orderData?.cancelled
                                     ? 'This order was cancelled.'
                                     : orderData?.status >= ORDER_STEPS.length
-                                        ? `Delivered - ${addDaysAndFormat(orderData?.updated_at, 0)}`
-                                        : `Estimated delivery - ${addDaysAndFormat(orderData?.updated_at, DELIVERY_DAYS)}`}
+                                        ? `Delivered - ${addDaysAndFormat(orderData?.updatedAt, 0)}`
+                                        : `Estimated delivery - ${addDaysAndFormat(orderData?.updatedAt, DELIVERY_DAYS)}`}
                             </h3>
                             <ul>
                                 {
-                                    orderData?.ordered_products?.map(itm => {
+                                    orderData?.orderedProducts?.map(itm => {
                                         return <li style={{ marginTop: '12px' }} key={itm?.id}>{itm?.product?.title}{itm?.options ? ` (${itm.options})` : ''}</li>
                                     })
                                 }

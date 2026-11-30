@@ -17,7 +17,7 @@ const Brands = () => {
     const fetchBrands = async () => {
       try {
         const response = await axios.get(API_URL + 'brands');
-        setBrands(response.data?.data?.data || []);
+        setBrands(response.data?.data || []);
       } catch (err) {
         setError('Failed to fetch brands.');
       } finally {

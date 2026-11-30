@@ -8,7 +8,7 @@ import { API_URL, MEDIA_BASE, NAME } from '@/constant/apiEndpoint';
 import { Button, Col, Form, Input, message, Modal, QRCode, Row, Spin, Steps, Table } from 'antd';
 import NoProduct from '../common/NoProduct';
 import { CaretLeftOutlined, EnvironmentOutlined, PhoneOutlined, PrinterOutlined, UserOutlined } from '@ant-design/icons';
-import { ORDER_STEPS, escapeHtml, getLocalToken, orderStatusLabel } from '@/utils/helper';
+import { ORDER_STEPS, escapeHtml, formatDateTime, orderStatusLabel } from '@/utils/helper';
 import { useAppContext } from '@/context/AppContext';
 
 
@@ -16,10 +16,10 @@ import { useAppContext } from '@/context/AppContext';
 // subtotal, so it falls back to subtotal + delivery there).
 const orderTotal = (order) =>
   order?.calculated?.total ??
-  (order?.calculated?.subtotal || 0) + +(order?.ordered_products?.[0]?.shipping_place?.price || 0);
+  (order?.calculated?.subtotal || 0) + +(order?.orderedProducts?.[0]?.shippingPlace?.price || 0);
 
 // Customers may cancel until the order is picked up.
-const canCancel = (order) => Boolean(order?.can_cancel ?? (!order?.cancelled && order?.status <= 2));
+const canCancel = (order) => Boolean(order?.canCancel ?? (!order?.cancelled && order?.status <= 2));
 
 const MyOrder = () => {
   const router = useRouter();
@@ -35,7 +35,8 @@ const MyOrder = () => {
   const { commonData } = useAppContext();
 
   useEffect(() => {
-    if (detailsParam && isNaN(detailsParam)) {
+    // Order ids are 24 hex characters; anything else in the address goes back to the list.
+    if (detailsParam && !/^[0-9a-f]{24}$/i.test(detailsParam)) {
       router.replace('/profile?tab=4');
     }
   }, [detailsParam, router]);
@@ -45,13 +46,11 @@ const MyOrder = () => {
     const fetchOrdersList = async () => {
       setLoading(true);
       try {
-        const payload = {
-          user_token: getLocalToken(),
-          ...(filterOrderList !== "all" && { [filterOrderList]: 1 }),
-        };
-
-        const response = await axios.post(API_URL + "order/by-user", payload);
-        setOrderList(response?.data?.data?.data || []);
+        // This browser's orders (and the signed-in account's), newest first. The tabs are the
+        // filter: cancelled, cash_on_delivery, card_payment, paid or unpaid.
+        const params = { limit: 100, ...(filterOrderList !== "all" && { filter: filterOrderList }) };
+        const response = await axios.get(API_URL + "order/by-user", { params });
+        setOrderList(response?.data?.data || []);
         setOrderDetails(null); // Ensure list view is active
       } catch (error) {
         // console.error('Error fetching order list:', error);
@@ -63,13 +62,7 @@ const MyOrder = () => {
     const fetchOrderDetails = async () => {
       setLoading(true);
       try {
-        const payload = {
-          user_token: getLocalToken(),
-          order_id: +detailsParam,
-          time_zone: "Asia/Dhaka"
-        };
-
-        const response = await axios.post(API_URL + "order/by-user", payload);
+        const response = await axios.get(API_URL + "order/by-user", { params: { orderId: detailsParam } });
         setOrderDetails(response?.data?.data);
         setOrderList([]); // Ensure details view is active
       } catch (error) {
@@ -117,13 +110,13 @@ const MyOrder = () => {
     //   title: 'Ship To',
     //   dataIndex: 'ship_to',
     //   key: 'ship_to',
-    //   render: (_, fullData) => <span>{fullData?.shipping_place?.state}</span>
+    //   render: (_, fullData) => <span>{fullData?.shippingPlace?.state}</span>
     // },
     // {
     //   title: 'Delivery Fee',
     //   dataIndex: 'delivery_fee',
     //   key: 'delivery_fee',
-    //   render: (_, fullData) => <span>{fullData?.shipping_place?.price}</span>
+    //   render: (_, fullData) => <span>{fullData?.shippingPlace?.price}</span>
     // },
     {
       title: 'Quantity',
@@ -133,9 +126,9 @@ const MyOrder = () => {
     },
     {
       title: 'Bundle offer',
-      dataIndex: 'bundle_offer',
-      key: 'bundle_offer',
-      render: (_, fullData) => <span>{fullData?.bundle_offer}</span>
+      dataIndex: 'bundleOffer',
+      key: 'bundleOffer',
+      render: (_, fullData) => <span>{fullData?.bundleOffer}</span>
     },
     {
       title: 'Price',
@@ -155,11 +148,11 @@ const MyOrder = () => {
     try {
       setCancelLoading(true)
       const response = await axios.post(API_URL + "cancellation/cancel-order", payload);
-      if (response.data?.status === 200) {
+      if (response.data?.success) {
         message.success(response.data?.message);
         setOpenCancelModal(false);
         cancellationForm.resetFields();
-        setOrderDetails((prev) => ({ ...prev, cancelled: 1, can_cancel: 0, cancellation: { title: payload?.title, message: payload?.message } }));
+        setOrderDetails((prev) => ({ ...prev, cancelled: true, canCancel: false, cancellation: { title: payload?.title, message: payload?.message } }));
       }
 
     } catch (error) {
@@ -270,13 +263,13 @@ const MyOrder = () => {
 
         <!-- Middle Section: Logo, Contact Info -->
         <div class="header-middle">
-          <div><img src="${MEDIA_BASE}${commonData?.site_setting?.header_logo}" alt="Logo" style="width: 100px; height: auto;" /></div>
+          <div><img src="${MEDIA_BASE}${commonData?.siteSetting?.headerLogo}" alt="Logo" style="width: 100px; height: auto;" /></div>
           <div><strong>Phone:</strong>01313-588800</div>
         </div>
 
         <!-- Right Section: Order Details -->
         <div class="header-right">
-          <div><strong>Order ID:</strong> ${orderDetails?.order}</div>
+          <div><strong>Order ID:</strong> ${orderDetails?.orderNumber}</div>
           <div><strong>Total Amount:</strong> ৳${orderTotal(orderDetails)}</div>
         </div>
       </div>
@@ -294,7 +287,7 @@ const MyOrder = () => {
             </tr>
           </thead>
           <tbody>
-            ${orderDetails?.ordered_products?.map(
+            ${orderDetails?.orderedProducts?.map(
               (item) => `
               <tr>
                 <td>${escapeHtml(item?.product?.title)}${item?.options ? `<br><small>${escapeHtml(item.options)}</small>` : ''}</td>
@@ -311,7 +304,7 @@ const MyOrder = () => {
       <!-- Footer Summary -->
       <div class="invoice-footer">
         <div class="summary-item"><strong>Subtotal:</strong> ৳${orderDetails?.calculated?.subtotal}</div>
-        <div class="summary-item"><strong>Delivery fee:</strong> ৳${orderDetails?.ordered_products[0]?.shipping_place?.price}</div>
+        <div class="summary-item"><strong>Delivery fee:</strong> ৳${orderDetails?.orderedProducts[0]?.shippingPlace?.price}</div>
         ${orderDetails?.calculated?.discount > 0 ? `<div class="summary-item"><strong>Coupon (${orderDetails?.calculated?.coupon}):</strong> −৳${orderDetails?.calculated?.discount}</div>` : ''}
         <div class="summary-item"><strong>Total Amount:</strong> ৳${orderTotal(orderDetails)}</div>
       </div>
@@ -368,9 +361,9 @@ const MyOrder = () => {
                     <div className='first'>
                       <div>
                         <span>
-                          Order <Link href={`/profile?tab=4&order_id=${itm.id}`}>#{itm.order}</Link>
+                          Order <Link href={`/profile?tab=4&order_id=${itm.id}`}>#{itm.orderNumber}</Link>
                         </span>
-                        <span>Placed on {itm.created}</span>
+                        <span>Placed on {formatDateTime(itm.createdAt)}</span>
                       </div>
                       <p>
                         <Link
@@ -382,7 +375,7 @@ const MyOrder = () => {
                       </p>
                     </div>
                     <div style={{ borderTop: '1px solid #ddd', borderBottom: '1px solid #ddd' }}>
-                      {itm.ordered_products?.slice(0, 1)?.map((itm2) => (
+                      {itm.orderedProducts?.slice(0, 1)?.map((itm2) => (
                         <div className='second' key={itm2.id}>
                           <div>
                             <img src={MEDIA_BASE + itm2.product?.image} alt="" />
@@ -403,9 +396,9 @@ const MyOrder = () => {
                           </div>
                         </div>
                       ))}
-                      {itm.ordered_products?.length > 1 && (
+                      {itm.orderedProducts?.length > 1 && (
                         <p style={{ padding: '4px 0px 4px 20px' }}>
-                          {itm.ordered_products.length - 1} more products...
+                          {itm.orderedProducts.length - 1} more products...
                         </p>
                       )}
                     </div>
@@ -414,7 +407,7 @@ const MyOrder = () => {
                         Shipping status <span>{orderStatusLabel(itm)}</span>
                       </span>
                       <span>
-                        Payment status <span>{itm.payment_done ? 'Paid' : 'Unpaid'}</span>
+                        Payment status <span>{itm.paymentDone ? 'Paid' : 'Unpaid'}</span>
                       </span>
                     </div>
                   </div>
@@ -431,13 +424,13 @@ const MyOrder = () => {
                 <div className='first'>
                   <div>
                     <span><UserOutlined /> <b>{orderDetails?.address?.name}</b></span>
-                    <span><EnvironmentOutlined /> {orderDetails?.address?.address_1}</span>
+                    <span><EnvironmentOutlined /> {orderDetails?.address?.address1}</span>
                     <span><PhoneOutlined /> {orderDetails?.address?.phone}</span>
                   </div>
                   <div>
                     <span><b>Order</b></span>
                     <span>:</span>
-                    <span>#{orderDetails?.order}</span>
+                    <span>#{orderDetails?.orderNumber}</span>
 
                     <span><b>Delivery status</b></span>
                     <span>:</span>
@@ -445,11 +438,11 @@ const MyOrder = () => {
 
                     <span><b>Order method</b></span>
                     <span>:</span>
-                    <span>{orderDetails?.order_method === 2 ? "Cash on delivery" : ""}</span>
+                    <span>{orderDetails?.orderMethod === 2 ? "Cash on delivery" : ""}</span>
 
                     <span><b>Order date</b></span>
                     <span>:</span>
-                    <span>{orderDetails?.created}</span>
+                    <span>{formatDateTime(orderDetails?.createdAt)}</span>
 
                     <span><b>Order amount</b></span>
                     <span>:</span>
@@ -457,7 +450,7 @@ const MyOrder = () => {
 
                     <span><b>Payment status</b></span>
                     <span>:</span>
-                    <span>{orderDetails?.payment_done ? "Paid" : "Unpaid"}</span>
+                    <span>{orderDetails?.paymentDone ? "Paid" : "Unpaid"}</span>
                   </div>
                 </div>
                 <div className='steps-container'>
@@ -472,7 +465,7 @@ const MyOrder = () => {
                   <Table
                     columns={columns}
                     rowKey="id"
-                    dataSource={orderDetails?.ordered_products}
+                    dataSource={orderDetails?.orderedProducts}
                     pagination={false}
                     scroll={{ x: 'scroll' }}
                     style={{ width: '100%' }}
@@ -489,7 +482,7 @@ const MyOrder = () => {
                             <Table.Summary.Cell colSpan={5} align="right">
                               Shipping Cost
                             </Table.Summary.Cell>
-                            <Table.Summary.Cell align='right'>৳{orderDetails?.ordered_products[0]?.shipping_place?.price}</Table.Summary.Cell>
+                            <Table.Summary.Cell align='right'>৳{orderDetails?.orderedProducts[0]?.shippingPlace?.price}</Table.Summary.Cell>
                           </Table.Summary.Row>
                           {orderDetails?.calculated?.discount > 0 && (
                             <Table.Summary.Row>
@@ -559,7 +552,7 @@ const MyOrder = () => {
             >
               <QRCode
                 errorLevel="H"
-                value={`${NAME}\n01313-588800\n66/3, Senpara Parbata, (Meglonia Building Back Site),Mirpur-10, Dhaka, Bangladesh\n\nOrder\nOrder No: #${orderDetails?.order}\nAmount: ${Number(orderTotal(orderDetails)).toFixed(2)}\nStatus: ${orderDetails?.payment_done ? "Paid" : "Unpaid"}`}
+                value={`${NAME}\n01313-588800\n66/3, Senpara Parbata, (Meglonia Building Back Site),Mirpur-10, Dhaka, Bangladesh\n\nOrder\nOrder No: #${orderDetails?.orderNumber}\nAmount: ${Number(orderTotal(orderDetails)).toFixed(2)}\nStatus: ${orderDetails?.paymentDone ? "Paid" : "Unpaid"}`}
                 icon="/images/logo-mark.png"
               />
             </div>
@@ -578,7 +571,7 @@ const MyOrder = () => {
         }}
         okText='Send message'
         okButtonProps={{
-          disabled: orderDetails?.cancelled === 1,
+          disabled: orderDetails?.cancelled === true,
           style: {
             background: 'black',
             color: 'white'
@@ -589,10 +582,9 @@ const MyOrder = () => {
             .validateFields()
             .then((values) => {
               cancelOrderHandler({
-                message: values.message,
+                orderId: orderDetails?.id,
                 title: values.title,
-                order_id: orderDetails?.id,
-                user_token: getLocalToken()
+                message: values.message,
               });
             })
             .catch((error) => {

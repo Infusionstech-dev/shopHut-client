@@ -13,11 +13,16 @@ if (USE_MOCK) {
   installMockApi();
 }
 
-// Send the signed-in user's token with every API call so the backend can link
-// orders to the account (and show them on any device).
+// Every call to the API carries the browser's guest token in the X-User-Token header (it owns the
+// cart and guest orders; v2 never takes it from the URL), and the signed-in user's token so the
+// backend can link orders to the account (and show them on any device).
 axios.interceptors.request.use((config) => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  if (token && config.url?.startsWith(API_URL) && !config.headers.has('Authorization')) {
+  if (typeof window === 'undefined' || !config.url?.startsWith(API_URL)) return config;
+  if (!config.headers.has('X-User-Token')) {
+    config.headers.set('X-User-Token', getLocalToken());
+  }
+  const token = localStorage.getItem('token');
+  if (token && !config.headers.has('Authorization')) {
     config.headers.set('Authorization', `Bearer ${token}`);
   }
   return config;
@@ -41,9 +46,8 @@ export const AppProvider = ({ children }) => {
 
   const fetchCartItems = async () => {
     try {
-        const token = getLocalToken();
-        const response = await axios.get(`${API_URL}cart/by-user?user_token=${token}`);
-        setCartCount(response?.data?.data?.length)
+        const response = await axios.get(`${API_URL}cart/by-user`);
+        setCartCount(response?.data?.data?.length || 0)
 
     } catch (error) {
         message.error('Failed to load cart items. Please try again.');
@@ -55,22 +59,17 @@ export const AppProvider = ({ children }) => {
   const fetchCartCount = async () => {
     fetchCartItems()
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}user/profile?user_token=${getLocalToken()}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      const { cart_count, is_logged_in, name, email } = response.data.data;
-      // setCartCount(cart_count || 0);
-      if (is_logged_in) {
+      // The signed-in customer ({ id, email, name, role }), or null for a guest.
+      const response = await axios.get(`${API_URL}user/profile`);
+      const user = response?.data?.data;
+      if (user) {
         setIsLoggedIn(true)
+        setUserData({ email: user.email, name: user.name })
       } else {
         localStorage.removeItem('token');
         setIsLoggedIn(false)
+        setUserData(null)
       }
-      setUserData({
-        email,
-        name
-      })
     } catch (error) {
       // console.error('Error fetching cart count:', error);
     }
@@ -80,15 +79,11 @@ export const AppProvider = ({ children }) => {
     const token = localStorage.getItem('token');
     if (token) {
       try {
-        const response = await axios.get(
-          `${API_URL}user/wishlist/all?time_zone=Asia%2FDhaka&order_by=created_at&type=desc&page=1`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
+        // The whole wishlist in data, newest first: [{ id, productId, product }].
+        const response = await axios.get(`${API_URL}user/wishlist/all`);
 
-        if (response.status === 200) {
-          const wishlistData = response?.data?.data?.data?.map(item => item.product_id) || [];
+        if (response?.data?.success) {
+          const wishlistData = response.data.data.map(item => item.productId);
           setWishList(wishlistData);
 
         } else {

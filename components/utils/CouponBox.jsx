@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { message } from 'antd';
 import { API_URL } from '@/constant/apiEndpoint';
-import { getLocalToken } from '@/utils/helper';
 
 // The coupon field on the checkout pages. The backend checks the code against the cart lines
 // being ordered (cart/apply-coupon) and checks it again when the order is placed.
@@ -19,7 +18,6 @@ const CouponBox = ({ cartIds, phone, coupon, onChange }) => {
         setLoading(true);
         try {
             const response = await axios.post(`${API_URL}cart/apply-coupon`, {
-                user_token: getLocalToken(),
                 code: code.trim(),
                 cart: cartIds,
                 phone: phone || '',
@@ -38,7 +36,7 @@ const CouponBox = ({ cartIds, phone, coupon, onChange }) => {
         return (
             <form className='coupon-box coupon-box--applied' onSubmit={(event) => event.preventDefault()}>
                 <strong>{coupon.code}</strong>
-                <em>{coupon.title}{coupon.free_shipping ? ' · free delivery' : ''}</em>
+                <em>{coupon.title}{coupon.freeShipping ? ' · free delivery' : ''}</em>
                 <button type='button' onClick={() => onChange(null)}>Remove</button>
             </form>
         );

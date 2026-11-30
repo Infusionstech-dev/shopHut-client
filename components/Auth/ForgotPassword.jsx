@@ -244,7 +244,7 @@ const ForgotPassword = () => {
                 </Row>
 
             </div>
-            <p>© 2026 - {commonData?.site_setting?.copyright_text} All rights reserved.</p>
+            <p>© 2026 - {commonData?.siteSetting?.copyrightText} All rights reserved.</p>
         </div>
     );
 };

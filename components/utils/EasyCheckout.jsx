@@ -4,7 +4,7 @@ import { useAppContext } from '@/context/AppContext';
 import { Button, Checkbox, Col, Form, Input, message, Radio, Row, Space, Spin } from 'antd';
 import React, { useEffect, useState } from 'react';
 import NoProduct from '../common/NoProduct';
-import { calculateDiscount, getLocalToken, roundMoney } from '@/utils/helper';
+import { calculateDiscount, roundMoney } from '@/utils/helper';
 import { API_URL, MEDIA_BASE } from '@/constant/apiEndpoint';
 import { CheckCircleFilled, PhoneOutlined, UserOutlined, WhatsAppOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
@@ -23,13 +23,13 @@ const EasyCheckout = () => {
     const { fetchCartCount } = useAppContext();
 
     // Delivery charge for the chosen area, as configured in the backend.
-    const shippingPlaces = flashProduct[flashProduct?.length - 1]?.flash_product?.shipping_rule?.shipping_places;
+    const shippingPlaces = flashProduct[flashProduct?.length - 1]?.flashProduct?.shippingRule?.shippingPlaces;
     const shippingCharge = +(shippingPlaces?.find(itm => itm?.state === area)?.price ?? DEFAULT_SHIPPING_CHARGE[area]);
 
     // "Buy now" checks out the last cart line. A coupon takes money off it, and may waive delivery.
     const line = flashProduct[flashProduct?.length - 1];
-    const subtotal = line?.flash_product?.id ? line.flash_product.offered * line.quantity : 0;
-    const delivery = line?.flash_product?.id ? (coupon?.free_shipping ? 0 : shippingCharge) : 0;
+    const subtotal = line?.flashProduct?.id ? line.flashProduct.offered * line.quantity : 0;
+    const delivery = line?.flashProduct?.id ? (coupon?.freeShipping ? 0 : shippingCharge) : 0;
     const discount = coupon ? +coupon.discount : 0;
 
     const handleValueChange = (e) => {
@@ -40,24 +40,16 @@ const EasyCheckout = () => {
 
     const handleOrderConfirmation = () => {
         addressForm.validateFields().then((addressValues) => {
-            const { id, shipping_type, flash_product } = flashProduct[flashProduct?.length - 1];
+            // "Buy now" checks out the last cart line only.
+            const { id, flashProduct: product } = flashProduct[flashProduct?.length - 1];
             const formData = {
+                cart: [id],
                 name: addressValues?.name,
                 phone: addressValues?.phone,
+                address1: addressValues?.address_1,
                 state: addressValues?.area,
-                shipping_place_id: flash_product?.shipping_rule?.shipping_places?.find(itm => itm?.state === addressValues?.area)?.id,
-                selected_address: -1,
+                shippingPlaceId: product?.shippingRule?.shippingPlaces?.find(itm => itm?.state === addressValues?.area)?.id || null,
                 country: "BD",
-                address_1: addressValues?.address_1,
-                user_token: getLocalToken(),
-                cart: {
-                    [id]: {
-                        cart: id,
-                        shipping_type,
-                        single_shipping: true,
-                        shipping_place: flash_product?.shipping_rule?.shipping_places?.find(itm => itm?.state === addressValues?.area)
-                    }
-                }
             };
 
             localStorage.setItem('userAddress', JSON.stringify(addressValues));
@@ -65,19 +57,11 @@ const EasyCheckout = () => {
 
             axios
                 .post(`${API_URL}cart/update-shipping`, formData)
-                .then((response) => {
-                    const data = {
-                        user_token: getLocalToken(),
-                        order_method: 2,
-                        voucher: coupon?.code || null,
-                        time_zone: "Asia/Dhaka"
-                    };
-
-                    axios.post(API_URL + "order/action", {
-                        data: JSON.stringify(data),
-                    })
+                .then(() => {
+                    // Cash on delivery (2), the only method for now; the server prices the order.
+                    axios.post(API_URL + "order/action", { orderMethod: 2, voucher: coupon?.code || null })
                         .then(res => {
-                            if (res?.data?.data?.id) {
+                            if (res?.data?.success) {
                                 message.success("Order confirmed successfully.");
                                 fetchCartCount();
                                 router.push(`/profile?tab=4&order_id=${res?.data?.data?.id}`)
@@ -103,8 +87,7 @@ const EasyCheckout = () => {
     const fetchCartItems = async () => {
         setLoading(true);
         try {
-            const token = getLocalToken();
-            const response = await axios.get(`${API_URL}cart/by-user?user_token=${token}`);
+            const response = await axios.get(`${API_URL}cart/by-user`);
             if (response?.data?.data?.length) {
                 setFlashProduct(response?.data?.data);
             }
@@ -224,28 +207,28 @@ const EasyCheckout = () => {
                                 <h5>Order Summary</h5>
                             </div>
                             <div className='cart-items'>
-                                {flashProduct[flashProduct?.length - 1]?.flash_product?.id ? (
+                                {flashProduct[flashProduct?.length - 1]?.flashProduct?.id ? (
                                     <Row gutter={[0, 24]}>
                                         <Col span={24}>
                                             <Checkbox
-                                                value={flashProduct[flashProduct?.length - 1]?.flash_product?.id}
+                                                value={flashProduct[flashProduct?.length - 1]?.flashProduct?.id}
                                                 checked={true}
                                                 defaultChecked={true}
                                             >
                                                 <div className='cart-item'>
                                                     <div>
-                                                        <img src={MEDIA_BASE + flashProduct[flashProduct?.length - 1]?.flash_product?.image} />
+                                                        <img src={MEDIA_BASE + flashProduct[flashProduct?.length - 1]?.flashProduct?.image} />
                                                     </div>
                                                     <Space direction='vertical' className='cart-product-info'>
-                                                        <p>{flashProduct[flashProduct?.length - 1]?.flash_product?.title}</p>
+                                                        <p>{flashProduct[flashProduct?.length - 1]?.flashProduct?.title}</p>
                                                         {line?.options ? <span className='cart-item-options'>{line.options}</span> : null}
                                                         <Space className='cart-item-price-container3'>
-                                                            <span className='amount-span'>৳{flashProduct[flashProduct?.length - 1]?.flash_product?.offered}</span>
-                                                            <span className='discount-span'>{calculateDiscount(flashProduct[flashProduct?.length - 1]?.flash_product?.selling, flashProduct[flashProduct?.length - 1]?.flash_product?.offered)}% Offer</span>
+                                                            <span className='amount-span'>৳{flashProduct[flashProduct?.length - 1]?.flashProduct?.offered}</span>
+                                                            <span className='discount-span'>{calculateDiscount(flashProduct[flashProduct?.length - 1]?.flashProduct?.selling, flashProduct[flashProduct?.length - 1]?.flashProduct?.offered)}% Offer</span>
                                                         </Space>
                                                     </Space>
                                                     <Space direction='vertical' size={0} className='cart-item-calculate'>
-                                                        <span><b>৳{flashProduct[flashProduct?.length - 1]?.flash_product?.offered}</b></span>
+                                                        <span><b>৳{flashProduct[flashProduct?.length - 1]?.flashProduct?.offered}</b></span>
                                                         <span>x {flashProduct[flashProduct?.length - 1]?.quantity}</span>
                                                     </Space>
                                                 </div>
@@ -269,7 +252,7 @@ const EasyCheckout = () => {
                             </span>
                             <span>Shipping</span>
                             <span style={{ textAlign: 'right' }}>
-                                <b>{coupon?.free_shipping ? 'Free' : `৳${delivery}`}</b>
+                                <b>{coupon?.freeShipping ? 'Free' : `৳${delivery}`}</b>
                             </span>
                             {discount > 0 && (
                                 <>
@@ -279,7 +262,7 @@ const EasyCheckout = () => {
                                     </span>
                                 </>
                             )}
-                            {line?.flash_product?.id && (
+                            {line?.flashProduct?.id && (
                                 <CouponBox
                                     cartIds={[line.id]}
                                     phone={addressForm.getFieldValue('phone')}
@@ -294,15 +277,15 @@ const EasyCheckout = () => {
                             </span>
                             <Button
                                 style={{
-                                    background: flashProduct[flashProduct?.length - 1]?.flash_product?.id ? 'black' : 'rgba(0, 0, 0, 0.3)',
+                                    background: flashProduct[flashProduct?.length - 1]?.flashProduct?.id ? 'black' : 'rgba(0, 0, 0, 0.3)',
                                     color: 'white',
-                                    opacity: flashProduct[flashProduct?.length - 1]?.flash_product?.id ? 1 : 0.9,
+                                    opacity: flashProduct[flashProduct?.length - 1]?.flashProduct?.id ? 1 : 0.9,
                                     gridColumn: 'span 2',
                                     padding: '18px',
                                     marginTop: '12px',
-                                    cursor: flashProduct[flashProduct?.length - 1]?.flash_product?.id ? 'pointer' : 'not-allowed',
+                                    cursor: flashProduct[flashProduct?.length - 1]?.flashProduct?.id ? 'pointer' : 'not-allowed',
                                 }}
-                                disabled={!flashProduct[flashProduct?.length - 1]?.flash_product?.id}
+                                disabled={!flashProduct[flashProduct?.length - 1]?.flashProduct?.id}
                                 onClick={handleOrderConfirmation}
                                 icon={<CheckCircleFilled />}
                             >Confirm order</Button>
@@ -319,11 +302,11 @@ const EasyCheckout = () => {
                         </Button>
                         </div>
                         {
-                            flashProduct[flashProduct?.length - 1]?.flash_product?.id && (
+                            flashProduct[flashProduct?.length - 1]?.flashProduct?.id && (
                                 <div className='cart-savings-notification'>
                                     <span>Your total saving amount on this order</span>
                                     <span>
-                                        <b>৳{roundMoney((line.flash_product.selling - line.flash_product.offered) * line.quantity)}</b>
+                                        <b>৳{roundMoney((line.flashProduct.selling - line.flashProduct.offered) * line.quantity)}</b>
                                     </span>
                                 </div>
                             )

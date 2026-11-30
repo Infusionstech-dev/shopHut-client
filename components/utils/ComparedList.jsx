@@ -26,14 +26,14 @@ const ComparedList = () => {
             }
 
             const response = await axios.get(
-                `${API_URL}user/compare-list/all?time_zone=Asia%2FDhaka&order_by=created_at&type=desc&page=1`,
+                `${API_URL}user/compare-list/all`,
                 {
                     headers: { Authorization: `Bearer ${token}` },
                 }
             );
 
-            if (response.status === 200) {
-                setCompareList(response?.data?.data?.data || []);
+            if (response?.data?.success) {
+                setCompareList(response.data.data || []);
             } else {
                 message.error('Failed to fetch the compared list.');
             }
@@ -50,7 +50,7 @@ const ComparedList = () => {
         fetchCompareList();
     }, [router, isLoggedIn]);
 
-    const removeFromCompare = async (product_id) => {
+    const removeFromCompare = async (productId) => {
 
         setLoading(true)
         try {
@@ -60,15 +60,10 @@ const ComparedList = () => {
                 return;
             }
 
-            const response = await axios.post(
-                `${API_URL}user/compare-list/action`,
-                { product_id },
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            );
+            // The same toggle as adding: a product already on the list is removed.
+            const response = await axios.post(`${API_URL}user/compare-list/action`, { productId });
 
-            if (response?.data.status === 200) {
+            if (response?.data?.success) {
                 fetchCompareList();
                 message.success('Product removed from compare list successfully.');
             }

@@ -14,7 +14,7 @@ const Footer = () => {
         <footer className='footer-container'>
             <div className='footer-logo-container'>
                 <div>
-                    <img src={commonData?.site_setting?.footer_logo ? MEDIA_BASE + commonData.site_setting.footer_logo : '/images/logo.png'} alt="Logo" />
+                    <img src={commonData?.siteSetting?.footerLogo ? MEDIA_BASE + commonData.siteSetting.footerLogo : '/images/logo.png'} alt="Logo" />
                 </div>
                 <div className='container'>
                     <img src="/images/payment.svg" alt="payment" />
@@ -88,7 +88,7 @@ const Footer = () => {
                         }
                     </div>
                 </div>
-                <p>© 2026 - {commonData?.site_setting?.copyright_text}</p>
+                <p>© 2026 - {commonData?.siteSetting?.copyrightText}</p>
             </div>
         </footer>
     );

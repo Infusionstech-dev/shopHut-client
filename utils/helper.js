@@ -13,6 +13,21 @@ export const formatDate = (dateString) => {
     return date.toLocaleDateString('en-US', options);
 };
 
+// "Oct 16, 2026, 02:35 PM" in the shop's time zone, as Django formatted order dates. The v2 API
+// sends ISO times in UTC; the shop is in Asia/Dhaka.
+export const formatDateTime = (isoString) => {
+    if (!isoString) return '';
+    return new Date(isoString).toLocaleString('en-US', {
+        timeZone: 'Asia/Dhaka',
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+    });
+};
+
 export const getLocalToken = () => {
     const tokenKey = "user_token";
     let token = localStorage.getItem(tokenKey);
