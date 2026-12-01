@@ -217,7 +217,7 @@ const EasyCheckout = () => {
                                             >
                                                 <div className='cart-item'>
                                                     <div>
-                                                        <img src={MEDIA_BASE + flashProduct[flashProduct?.length - 1]?.flashProduct?.image} />
+                                                        <img alt="" src={MEDIA_BASE + flashProduct[flashProduct?.length - 1]?.flashProduct?.image} />
                                                     </div>
                                                     <Space direction='vertical' className='cart-product-info'>
                                                         <p>{flashProduct[flashProduct?.length - 1]?.flashProduct?.title}</p>
@@ -316,7 +316,7 @@ const EasyCheckout = () => {
                 </div>
             </Spin>
             <a className='whatsapp-icon' href={`https://wa.me/+8801829003004?text=Hi, I want to purchase a product`}>
-                <img src='/icon/whatsapp.svg' />
+                <img alt="WhatsApp" src='/icon/whatsapp.svg' />
             </a>
         </section>
     );

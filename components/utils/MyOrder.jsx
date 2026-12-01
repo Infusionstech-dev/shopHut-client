@@ -93,7 +93,7 @@ const MyOrder = () => {
       title: 'Image',
       dataIndex: 'image',
       key: 'image',
-      render: (_, fullData) => <img src={MEDIA_BASE + fullData?.product?.image} style={{ width: '60px', height: '60px' }} />,
+      render: (_, fullData) => <img alt="" src={MEDIA_BASE + fullData?.product?.image} style={{ width: '60px', height: '60px' }} />,
     },
     {
       title: 'Title',
@@ -559,7 +559,7 @@ const MyOrder = () => {
           </div>
         )}
         <a className='whatsapp-icon' href={`https://wa.me/+8801829003004?text=Hi, I want to purchase a product`}>
-          <img src='/icon/whatsapp.svg' />
+          <img alt="WhatsApp" src='/icon/whatsapp.svg' />
         </a>
       </Spin>
       <Modal

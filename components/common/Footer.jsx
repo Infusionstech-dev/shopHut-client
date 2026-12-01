@@ -53,7 +53,7 @@ const Footer = () => {
                             commonData?.payment?.map(itm => {
                                 return (
                                     <span key={itm?.id}>
-                                    <img
+                                    <img alt=""
                                         src={MEDIA_BASE+itm?.image}
                                         style={{
                                             width: '20px',
@@ -73,7 +73,7 @@ const Footer = () => {
                             commonData?.social?.map(itm => {
                                 return (
                                     <span key={itm?.id}>
-                                    <img
+                                    <img alt=""
                                         src={MEDIA_BASE+itm?.image}
                                         style={{
                                             width: '20px',

@@ -94,7 +94,7 @@ const SearchAutocomplete = () => {
                                         {category.map((itm) => (
                                             <Link key={itm?.id} href={`/products?category=${itm?.slug}`}>
                                                 <div>
-                                                    <img src={MEDIA_BASE + itm?.image} />
+                                                    <img alt="" src={MEDIA_BASE + itm?.image} />
                                                     <span>{itm?.title}</span>
                                                 </div>
                                             </Link>

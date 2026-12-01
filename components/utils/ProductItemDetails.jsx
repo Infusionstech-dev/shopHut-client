@@ -66,7 +66,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
         customPaging: function (i) {
 
             return (
-                <img
+                <img alt={productDetailsData?.title || ''}
                     src={`${MEDIA_BASE}${productDetailsData?.images[i]?.image}`}
                     style={{
                         width: '100%',
@@ -350,7 +350,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                                             onMouseMove={(e) => handleMouseMove(e, MEDIA_BASE + itm?.image)}
                                             onMouseLeave={handleMouseLeave}
                                         >
-                                            <img
+                                            <img alt={productDetailsData?.title || ''}
                                                 src={MEDIA_BASE + itm?.image}
                                                 style={{ width: '100%' }}
                                             />
@@ -664,7 +664,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
             {
                 whatsappLink ?
                     <a className='whatsapp-icon' href={whatsappLink}>
-                        <img src='/icon/whatsapp.svg' />
+                        <img alt="WhatsApp" src='/icon/whatsapp.svg' />
                     </a> : ''
             }
         </div>

@@ -209,7 +209,7 @@ const CartManagement = () => {
                                                             >
                                                                 <div className='cart-item'>
                                                                     <div>
-                                                                        <img src={MEDIA_BASE + itm?.flashProduct?.image} />
+                                                                        <img alt="" src={MEDIA_BASE + itm?.flashProduct?.image} />
                                                                     </div>
                                                                     <Space direction='vertical' className='cart-product-info'>
                                                                         <p>{itm?.flashProduct?.title}</p>
