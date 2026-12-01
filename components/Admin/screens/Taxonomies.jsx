@@ -9,7 +9,8 @@ import { useAdmin, useDocumentTitle, useFetch } from '../lib/hooks';
 import { Notice, NoticeArea, Spinner, Thumb, useNotice } from '../ui/core';
 import TermScreen from './TermScreen';
 
-const SLUG_HELP = 'The “slug” is the URL-friendly version of the name. It is usually all lowercase and contains only letters, numbers, and hyphens. Leave it empty to make one from the name.';
+// v2 makes the slug from the name when the item is added and never changes it, so it is shown, not edited.
+const SLUG_HELP = 'The “slug” is the URL-friendly version of the name. It is made from the name when the item is added and does not change.';
 
 const visibleViews = (counts) => [
     { key: '', label: 'All', count: counts.all },
@@ -20,7 +21,7 @@ const visibleViews = (counts) => [
 const nameCell = (label, href, item, hiddenLabel = 'Hidden') => (
     <strong>
         <Link className="row-title" href={href}>{label}</Link>
-        {item.is_active === false && <span className="post-state"> — {hiddenLabel}</span>}
+        {item.isActive === false && <span className="post-state"> — {hiddenLabel}</span>}
     </strong>
 );
 
@@ -43,11 +44,11 @@ export const CATEGORY_CONFIG = {
     ],
     fields: [
         { name: 'title', label: 'Name', required: true, maxLength: 120, help: 'The name is how it appears on your site.' },
-        { name: 'slug', label: 'Slug', maxLength: 140, help: SLUG_HELP },
-        { name: 'parent', label: 'Parent category', type: 'parent', help: 'Leave as None for a top-level category. Only two levels are supported.' },
+        { name: 'slug', label: 'Slug', type: 'readonly', help: SLUG_HELP },
+        { name: 'parentId', label: 'Parent category', type: 'parent', help: 'Leave as None for a top-level category. Only two levels are supported.' },
         { name: 'image', label: 'Thumbnail', type: 'image', setLabel: 'Upload/Add image', help: 'Square, about 300 × 300 px. Shown on the Categories page and in search.' },
-        { name: 'sort_order', label: 'Sort order', type: 'number', default: 0, help: 'Lower numbers come first.' },
-        { name: 'is_active', label: 'Visibility', type: 'checkbox', default: true, checkboxLabel: 'Show this category in the shop' },
+        { name: 'sortOrder', label: 'Sort order', type: 'number', default: 0, help: 'Lower numbers come first.' },
+        { name: 'isActive', label: 'Visibility', type: 'checkbox', default: true, checkboxLabel: 'Show this category in the shop' },
     ],
     columns: () => [
         { key: 'thumb', label: 'Image', width: 60, render: (item) => <Thumb path={item.image} size={40} /> },
@@ -56,16 +57,16 @@ export const CATEGORY_CONFIG = {
             label: 'Name',
             primary: true,
             sortable: 'title',
-            render: (item) => nameCell(`${item.parent ? '— ' : ''}${item.title}`, `/admin/products/categories?edit=${item.id}`, item),
+            render: (item) => nameCell(`${item.parentId ? '— ' : ''}${item.title}`, `/admin/products/categories?edit=${item.id}`, item),
         },
         { key: 'slug', label: 'Slug', sortable: 'slug', render: (item) => item.slug },
-        { key: 'sort_order', label: 'Order', sortable: 'sort_order', width: 90, render: (item) => item.sort_order },
+        { key: 'sort_order', label: 'Order', sortable: 'sort_order', width: 90, render: (item) => item.sortOrder },
         {
             key: 'count',
             label: 'Count',
             sortable: 'count',
             width: 90,
-            render: (item) => <Link href={`/admin/products?category=${item.id}`}>{numberFormat(item.product_count)}</Link>,
+            render: (item) => <Link href={`/admin/products?category=${item.id}`}>{numberFormat(item.productCount)}</Link>,
         },
     ],
 };
@@ -95,11 +96,11 @@ export const BRAND_CONFIG = {
     ],
     fields: [
         { name: 'title', label: 'Name', required: true, maxLength: 120 },
-        { name: 'slug', label: 'Slug', maxLength: 140, help: SLUG_HELP },
+        { name: 'slug', label: 'Slug', type: 'readonly', help: SLUG_HELP },
         { name: 'image', label: 'Logo', type: 'image', setLabel: 'Upload logo', help: 'Square, about 300 × 300 px.' },
-        { name: 'is_featured', label: 'Featured', type: 'checkbox', default: true, checkboxLabel: 'Show in “Featured Brands” on the home page' },
-        { name: 'sort_order', label: 'Sort order', type: 'number', default: 0, help: 'Lower numbers come first.' },
-        { name: 'is_active', label: 'Visibility', type: 'checkbox', default: true, checkboxLabel: 'Show this brand in the shop' },
+        { name: 'isFeatured', label: 'Featured', type: 'checkbox', default: true, checkboxLabel: 'Show in “Featured Brands” on the home page' },
+        { name: 'sortOrder', label: 'Sort order', type: 'number', default: 0, help: 'Lower numbers come first.' },
+        { name: 'isActive', label: 'Visibility', type: 'checkbox', default: true, checkboxLabel: 'Show this brand in the shop' },
     ],
     columns: ({ patch, canChange }) => [
         { key: 'thumb', label: 'Logo', width: 60, render: (item) => <Thumb path={item.image} size={40} /> },
@@ -114,19 +115,19 @@ export const BRAND_CONFIG = {
                 canChange ? (
                     <button
                         type="button"
-                        className={`featured-toggle ${item.is_featured ? 'is-featured' : ''}`}
-                        title={item.is_featured ? 'Featured — click to remove' : 'Click to feature'}
-                        onClick={() => patch(item, { is_featured: !item.is_featured })}
+                        className={`featured-toggle ${item.isFeatured ? 'is-featured' : ''}`}
+                        title={item.isFeatured ? 'Featured — click to remove' : 'Click to feature'}
+                        onClick={() => patch(item, { isFeatured: !item.isFeatured })}
                     >
-                        {item.is_featured ? <StarFilled /> : <StarOutlined />}
-                        <span className="screen-reader-text">{item.is_featured ? 'Yes' : 'No'}</span>
+                        {item.isFeatured ? <StarFilled /> : <StarOutlined />}
+                        <span className="screen-reader-text">{item.isFeatured ? 'Yes' : 'No'}</span>
                     </button>
-                ) : item.is_featured ? (
+                ) : item.isFeatured ? (
                     <StarFilled />
                 ) : null,
         },
-        { key: 'sort_order', label: 'Order', sortable: 'sort_order', width: 90, render: (item) => item.sort_order },
-        { key: 'count', label: 'Count', sortable: 'count', width: 90, render: (item) => <Link href={`/admin/products?brand=${item.id}`}>{numberFormat(item.product_count)}</Link> },
+        { key: 'sort_order', label: 'Order', sortable: 'sort_order', width: 90, render: (item) => item.sortOrder },
+        { key: 'count', label: 'Count', sortable: 'count', width: 90, render: (item) => <Link href={`/admin/products?brand=${item.id}`}>{numberFormat(item.productCount)}</Link> },
     ],
 };
 
@@ -153,15 +154,15 @@ export const STORE_CONFIG = {
     ],
     fields: [
         { name: 'name', label: 'Name', required: true, maxLength: 150 },
-        { name: 'slug', label: 'Slug', maxLength: 170, help: 'Used in the store page address, /shop/details?slug=…' },
+        { name: 'slug', label: 'Slug', type: 'readonly', help: 'Used in the store page address, /shop/details?slug=…. It is made from the name when the store is added and does not change.' },
         { name: 'logo', label: 'Logo', type: 'image', setLabel: 'Upload logo', help: 'Square; shown in a circle on the store page.' },
-        { name: 'whatsapp_number', label: 'WhatsApp number', inputType: 'tel', maxLength: 15, placeholder: '8801829003004', help: 'International format with digits only, no +. Powers the “WhatsApp Us” button on product pages.' },
-        { name: 'whatsapp_default_msg', label: 'WhatsApp message', type: 'textarea', maxLength: 255, default: 'Hi, I want to know more about this product', help: 'Pre-filled text when a shopper opens WhatsApp.' },
-        { name: 'is_active', label: 'Status', type: 'checkbox', default: true, checkboxLabel: 'Active (show this store and its products)' },
+        { name: 'whatsappNumber', label: 'WhatsApp number', inputType: 'tel', maxLength: 15, placeholder: '8801829003004', help: 'International format with digits only, no +. Powers the “WhatsApp Us” button on product pages.' },
+        { name: 'whatsappDefaultMsg', label: 'WhatsApp message', type: 'textarea', maxLength: 255, default: 'Hi, I want to know more about this product', help: 'Pre-filled text when a shopper opens WhatsApp.' },
+        { name: 'isActive', label: 'Status', type: 'checkbox', default: true, checkboxLabel: 'Active (show this store and its products)' },
     ],
     editInfo: (item) => (
         <span className="description">
-            {numberFormat(item.product_count)} products · {numberFormat(item.follower_count)} followers · added {shortDate(item.created_at)}
+            {numberFormat(item.productCount)} products · {numberFormat(item.followerCount)} followers · added {shortDate(item.createdAt)}
         </span>
     ),
     columns: () => [
@@ -173,9 +174,9 @@ export const STORE_CONFIG = {
             sortable: 'name',
             render: (item) => nameCell(item.name, `/admin/products/stores?edit=${item.id}`, item, 'Inactive'),
         },
-        { key: 'whatsapp', label: 'WhatsApp', render: (item) => item.whatsapp_number || <span className="na">–</span> },
-        { key: 'count', label: 'Products', sortable: 'count', width: 90, render: (item) => <Link href={`/admin/products?store=${item.id}`}>{numberFormat(item.product_count)}</Link> },
-        { key: 'followers', label: 'Followers', sortable: 'followers', width: 90, render: (item) => numberFormat(item.follower_count) },
+        { key: 'whatsapp', label: 'WhatsApp', render: (item) => item.whatsappNumber || <span className="na">–</span> },
+        { key: 'count', label: 'Products', sortable: 'count', width: 90, render: (item) => <Link href={`/admin/products?store=${item.id}`}>{numberFormat(item.productCount)}</Link> },
+        { key: 'followers', label: 'Followers', sortable: 'followers', width: 90, render: (item) => numberFormat(item.followerCount) },
     ],
 };
 
@@ -187,6 +188,7 @@ export const Stores = () => <TermScreen config={STORE_CONFIG} />;
 export const Collections = () => {
     useDocumentTitle('Home Collections');
     const { can, refreshMeta } = useAdmin();
+    // The rows themselves (api.get resolves to `data`): the three rails, in home page order.
     const { data, error, reload } = useFetch(() => api.get('collections'), []);
     const [titles, setTitles] = useState({});
     const [notice, notify, clearNotice] = useNotice();
@@ -225,7 +227,7 @@ export const Collections = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {data.data.map((collection, index) => {
+                        {data.map((collection, index) => {
                             const value = titles[collection.id] ?? collection.title;
                             return (
                                 <tr key={collection.id}>
@@ -248,7 +250,7 @@ export const Collections = () => {
                                     </td>
                                     <td>Rail {index + 1}</td>
                                     <td>
-                                        <Link href={`/admin/products?collection=${collection.id}`}>{numberFormat(collection.product_count)}</Link>
+                                        <Link href={`/admin/products?collection=${collection.id}`}>{numberFormat(collection.productCount)}</Link>
                                     </td>
                                 </tr>
                             );

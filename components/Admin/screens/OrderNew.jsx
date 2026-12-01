@@ -22,14 +22,15 @@ const OrderNew = () => {
     useDocumentTitle('Add new order');
     const router = useRouter();
     const { can, meta } = useAdmin();
+    // The form keeps the API's own field names, so a 400 on a field finds its input.
     const [form, setForm] = useState({
-        customer_name: '',
+        customerName: '',
         phone: '',
-        address_1: '',
-        shipping_state: meta.shipping_areas[0]?.value || 'M',
-        shipping_charge: '',
+        address1: '',
+        shippingState: meta.shippingAreas?.[0]?.value || 'M',
+        shippingCharge: '',
         status: 1,
-        payment_done: false,
+        paymentDone: false,
         note: '',
     });
     const [customer, setCustomer] = useState(null);
@@ -46,20 +47,21 @@ const OrderNew = () => {
 
     const set = (field) => (event) =>
         setForm({ ...form, [field]: event.target.type === 'checkbox' ? event.target.checked : event.target.value });
-    useUnsavedChanges(Boolean(items.length || form.customer_name || form.phone) && !busy);
+    useUnsavedChanges(Boolean(items.length || form.customerName || form.phone) && !busy);
 
+    // Product and account ids are 24-character hex strings: sent as they came, never as numbers.
     const payload = (full) => ({
         items: items.map((item) => ({ product: item.product.id, quantity: Number(item.quantity) || 1, options: item.options })),
-        shipping_state: form.shipping_state,
-        shipping_charge: form.shipping_charge === '' ? null : Number(form.shipping_charge),
-        coupon_code: coupon,
+        shippingState: form.shippingState,
+        shippingCharge: form.shippingCharge === '' ? null : Number(form.shippingCharge),
+        couponCode: coupon,
         phone: form.phone.trim(),
         ...(full
             ? {
-                  customer_name: form.customer_name.trim(),
-                  address_1: form.address_1.trim(),
+                  customerName: form.customerName.trim(),
+                  address1: form.address1.trim(),
                   status: Number(form.status),
-                  payment_done: form.payment_done,
+                  paymentDone: form.paymentDone,
                   note: form.note,
                   customer: customer?.id ?? null,
               }
@@ -103,10 +105,10 @@ const OrderNew = () => {
             const missing = (item.product.options || []).find((option) => !item.options[option.title]);
             if (missing) return `Choose the ${missing.title.toLowerCase()} of “${item.product.title}”.`;
         }
-        if (!form.customer_name.trim()) return 'Enter the customer’s name.';
+        if (!form.customerName.trim()) return 'Enter the customer’s name.';
         if (!PHONE.test(form.phone.trim())) return 'Enter a valid phone number, e.g. 01712345678.';
-        if (!form.address_1.trim()) return 'Enter the delivery address.';
-        if (coupon && quote?.coupon_error) return `The coupon cannot be used: ${quote.coupon_error}`;
+        if (!form.address1.trim()) return 'Enter the delivery address.';
+        if (coupon && quote?.couponError) return `The coupon cannot be used: ${quote.couponError}`;
         return null;
     };
 
@@ -128,7 +130,8 @@ const OrderNew = () => {
         }
     };
 
-    const clientSubtotal = items.reduce((sum, item) => sum + item.product.offered * (Number(item.quantity) || 0), 0);
+    // Before the first quote answers. Prices are money text ("490.00"), so read as numbers.
+    const clientSubtotal = items.reduce((sum, item) => sum + Number(item.product.offered) * (Number(item.quantity) || 0), 0);
 
     return (
         <div className="wrap">
@@ -153,14 +156,14 @@ const OrderNew = () => {
                                             <p className="form-field">
                                                 <label htmlFor="order_status">Status</label>
                                                 <select id="order_status" value={form.status} onChange={set('status')}>
-                                                    {meta.order_statuses.map((status) => (
+                                                    {meta.orderStatuses.map((status) => (
                                                         <option key={status.value} value={status.value}>{status.label}</option>
                                                     ))}
                                                 </select>
                                             </p>
                                             <p className="form-field form-field-checkbox">
                                                 <label htmlFor="order_paid">
-                                                    <input id="order_paid" type="checkbox" checked={form.payment_done} onChange={set('payment_done')} /> Paid (cash received)
+                                                    <input id="order_paid" type="checkbox" checked={form.paymentDone} onChange={set('paymentDone')} /> Paid (cash received)
                                                 </label>
                                             </p>
                                             <div className="form-field">
@@ -175,7 +178,7 @@ const OrderNew = () => {
                                                         id="customer_user"
                                                         placeholder="Guest (search accounts by email or name)"
                                                         minLength={2}
-                                                        search={(term) => api.get('users', { search: term, role: 'customer', per_page: 8 }).then((page) => page.data)}
+                                                        search={(term) => api.get('users', { search: term, role: 'customer', limit: 8 })}
                                                         renderItem={(user) => (
                                                             <span className="picker-user">
                                                                 <strong>{user.email}</strong>
@@ -184,7 +187,7 @@ const OrderNew = () => {
                                                         )}
                                                         onPick={(user) => {
                                                             setCustomer(user);
-                                                            if (!form.customer_name.trim() && user.name) setForm({ ...form, customer_name: user.name });
+                                                            if (!form.customerName.trim() && user.name) setForm({ ...form, customerName: user.name });
                                                         }}
                                                     />
                                                 ) : (
@@ -197,8 +200,8 @@ const OrderNew = () => {
                                             <h3>Billing</h3>
                                             <p className="form-field">
                                                 <label htmlFor="billing_name">Name</label>
-                                                <input id="billing_name" type="text" maxLength={120} value={form.customer_name} onChange={set('customer_name')} />
-                                                <FieldError error={error} field="customer_name" />
+                                                <input id="billing_name" type="text" maxLength={120} value={form.customerName} onChange={set('customerName')} />
+                                                <FieldError error={error} field="customerName" />
                                             </p>
                                             <p className="form-field">
                                                 <label htmlFor="billing_phone">Phone</label>
@@ -207,16 +210,16 @@ const OrderNew = () => {
                                             </p>
                                             <p className="form-field">
                                                 <label htmlFor="billing_address">Address</label>
-                                                <textarea id="billing_address" rows={3} maxLength={500} value={form.address_1} onChange={set('address_1')} />
-                                                <FieldError error={error} field="address_1" />
+                                                <textarea id="billing_address" rows={3} maxLength={500} value={form.address1} onChange={set('address1')} />
+                                                <FieldError error={error} field="address1" />
                                             </p>
                                         </div>
                                         <div className="order_data_column">
                                             <h3>Shipping</h3>
                                             <p className="form-field">
                                                 <label htmlFor="shipping_state">Delivery area</label>
-                                                <select id="shipping_state" value={form.shipping_state} onChange={set('shipping_state')}>
-                                                    {meta.shipping_areas.map((area) => (
+                                                <select id="shipping_state" value={form.shippingState} onChange={set('shippingState')}>
+                                                    {meta.shippingAreas.map((area) => (
                                                         <option key={area.value} value={area.value}>{area.label}</option>
                                                     ))}
                                                 </select>
@@ -228,12 +231,12 @@ const OrderNew = () => {
                                                     type="number"
                                                     min="0"
                                                     step="1"
-                                                    placeholder={quote?.area_charge != null ? `${quote.area_charge} (the area’s charge)` : 'The area’s charge'}
-                                                    value={form.shipping_charge}
-                                                    onChange={set('shipping_charge')}
+                                                    placeholder={quote?.areaCharge != null ? `${Number(quote.areaCharge)} (the area’s charge)` : 'The area’s charge'}
+                                                    value={form.shippingCharge}
+                                                    onChange={set('shippingCharge')}
                                                 />
                                                 <span className="description">Leave empty to charge the area’s rate from the first product’s shipping rule.</span>
-                                                <FieldError error={error} field="shipping_charge" />
+                                                <FieldError error={error} field="shippingCharge" />
                                             </p>
                                         </div>
                                     </div>
@@ -282,7 +285,7 @@ const OrderNew = () => {
                                                     <div className="wc-order-item-meta">
                                                         {item.product.sku && <span>SKU: {item.product.sku} · </span>}
                                                         <StockMark product={item.product} />
-                                                        {!item.product.is_active && <span> · Draft (hidden from the shop)</span>}
+                                                        {!item.product.isActive && <span> · Draft (hidden from the shop)</span>}
                                                         {Number(item.quantity) > item.product.stock && (
                                                             <span className="wpa-field-error">Only {item.product.stock} in stock</span>
                                                         )}
@@ -301,7 +304,7 @@ const OrderNew = () => {
                                                         onChange={(event) => updateItem(item.key, { quantity: event.target.value })}
                                                     />
                                                 </td>
-                                                <td className="line_cost num">{money(item.product.offered * (Number(item.quantity) || 0))}</td>
+                                                <td className="line_cost num">{money(Number(item.product.offered) * (Number(item.quantity) || 0))}</td>
                                                 <td className="wc-order-edit-line-item">
                                                     <button
                                                         type="button"
@@ -322,13 +325,13 @@ const OrderNew = () => {
                                 <SearchPicker
                                     id="add_item"
                                     placeholder="Search for a product by name or SKU…"
-                                    search={(term) => api.get('products', { search: term, per_page: 8 }).then((page) => page.data)}
+                                    search={(term) => api.get('products', { search: term, limit: 8 })}
                                     renderItem={(product) => (
                                         <span className="picker-product">
                                             <Thumb path={product.image} size={28} />
                                             <span className="picker-product-name">
                                                 {product.title}
-                                                {!product.is_active && <span className="description"> — Draft</span>}
+                                                {!product.isActive && <span className="description"> — Draft</span>}
                                             </span>
                                             <span className="picker-product-meta">
                                                 {money(product.offered)} · <StockMark product={product} />
@@ -362,7 +365,7 @@ const OrderNew = () => {
                                             <button type="submit" className="button" disabled={!couponInput.trim()}>Apply coupon</button>
                                         </form>
                                     )}
-                                    {coupon && quote?.coupon_error && <p className="wpa-field-error">{quote.coupon_error}</p>}
+                                    {coupon && quote?.couponError && <p className="wpa-field-error">{quote.couponError}</p>}
                                 </div>
                                 <table className="wc-order-totals">
                                     <tbody>
@@ -371,10 +374,10 @@ const OrderNew = () => {
                                             <td className="total">{money(quote ? quote.subtotal : clientSubtotal)}</td>
                                         </tr>
                                         <tr>
-                                            <td className="label">Delivery{quote?.shipping_title ? ` (${quote.shipping_title})` : ''}:</td>
-                                            <td className="total">{quote ? money(quote.shipping_charge) : '—'}</td>
+                                            <td className="label">Delivery{quote?.shippingTitle ? ` (${quote.shippingTitle})` : ''}:</td>
+                                            <td className="total">{quote ? money(quote.shippingCharge) : '—'}</td>
                                         </tr>
-                                        {quote?.discount > 0 && (
+                                        {Number(quote?.discount) > 0 && (
                                             <tr>
                                                 <td className="label">Coupon(s):</td>
                                                 <td className="total">−{money(quote.discount)}</td>
@@ -391,9 +394,9 @@ const OrderNew = () => {
                                 </table>
                                 <div className="clear" />
                             </div>
-                            {quote?.stock_problems?.length > 0 && (
+                            {quote?.stockProblems?.length > 0 && (
                                 <Notice type="warning" inline>
-                                    <p>Not enough stock for: {quote.stock_problems.join(', ')}. Lower the quantity, or update the stock first.</p>
+                                    <p>Not enough stock for: {quote.stockProblems.join(', ')}. Lower the quantity, or update the stock first.</p>
                                 </Notice>
                             )}
                         </Postbox>

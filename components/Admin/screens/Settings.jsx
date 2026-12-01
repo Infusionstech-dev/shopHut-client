@@ -24,7 +24,8 @@ function ShippingRuleForm({ rule, areas, onClose, onSaved }) {
     const save = async () => {
         setBusy(true);
         setError(null);
-        const data = { title, places: places.map((place) => ({ ...place, price: place.price === '' ? null : Number(place.price) })) };
+        // Charges go as typed: the API takes money as text ("70.00"), which keeps the paisa exact.
+        const data = { title, places: places.map((place) => ({ ...place, price: place.price === '' ? null : String(place.price) })) };
         try {
             if (isNew) await api.post('shipping-rules', data);
             else await api.patch(`shipping-rules/${rule.id}`, data);
@@ -73,6 +74,7 @@ function ShippingRuleForm({ rule, areas, onClose, onSaved }) {
                                         onChange={(event) => setPlaces(places.map((item, i) => (i === index ? { ...item, price: event.target.value } : item)))}
                                     />
                                 </label>
+                                <FieldError error={error} field={`places.${index}.price`} />
                                 <label className="wpa-inline-field">
                                     <span>Shown at checkout as</span>
                                     <input
@@ -83,6 +85,7 @@ function ShippingRuleForm({ rule, areas, onClose, onSaved }) {
                                         onChange={(event) => setPlaces(places.map((item, i) => (i === index ? { ...item, title: event.target.value } : item)))}
                                     />
                                 </label>
+                                <FieldError error={error} field={`places.${index}.title`} />
                             </td>
                         </tr>
                     ))}
@@ -95,9 +98,10 @@ function ShippingRuleForm({ rule, areas, onClose, onSaved }) {
 
 function ShippingSettings({ notify }) {
     const { can, meta } = useAdmin();
-    const { data, error, reload } = useFetch(() => api.get('shipping-rules', { per_page: 100 }), []);
+    // api.get resolves to the list itself; v2 pages hold at most 100 rules.
+    const { data, error, reload } = useFetch(() => api.get('shipping-rules', { limit: 100 }), []);
     const [editing, setEditing] = useState(null);
-    const areas = meta.shipping_areas;
+    const areas = meta.shippingAreas;
 
     const remove = async (rule) => {
         if (!window.confirm(`Delete the shipping rule “${rule.title}”? This cannot be undone.`)) return;
@@ -138,11 +142,11 @@ function ShippingSettings({ notify }) {
                         </tr>
                     </thead>
                     <tbody>
-                        {data.data.map((rule) => (
+                        {data.map((rule) => (
                             <tr key={rule.id}>
                                 <td className="wc-shipping-zone-name">
                                     <strong>{rule.title}</strong>
-                                    {rule.is_default && <span className="wpa-tag">Default</span>}
+                                    {rule.isDefault && <span className="wpa-tag">Default</span>}
                                 </td>
                                 {areas.map((area) => {
                                     const place = rule.places.find((item) => item.state === area.value);
@@ -154,13 +158,13 @@ function ShippingSettings({ notify }) {
                                     );
                                 })}
                                 <td className="num">
-                                    <Link href="/admin/products">{numberFormat(rule.product_count)}</Link>
+                                    <Link href="/admin/products">{numberFormat(rule.productCount)}</Link>
                                 </td>
                                 <td className="wc-shipping-zone-actions">
                                     {can('shippingRules.update') && (
                                         <button type="button" className="button-link" onClick={() => setEditing({ rule })}>Edit</button>
                                     )}
-                                    {can('shippingRules.delete') && data.data.length > 1 && (
+                                    {can('shippingRules.delete') && data.length > 1 && (
                                         <>
                                             {' | '}
                                             <button type="button" className="button-link submitdelete" onClick={() => remove(rule)}>Delete</button>
@@ -212,8 +216,8 @@ const Settings = () => {
                     <SiteSettingsForm
                         notify={notify}
                         fields={[
-                            { name: 'site_name', label: 'Site Title', maxLength: 100, help: 'Your store’s name, used across the admin and in the emails customers get.' },
-                            { name: 'copyright_text', label: 'Copyright text', maxLength: 200, className: 'large-text', help: 'Shown at the bottom of every page of the shop.' },
+                            { name: 'siteName', label: 'Site Title', maxLength: 100, help: 'Your store’s name, used across the admin and in the emails customers get.' },
+                            { name: 'copyrightText', label: 'Copyright text', maxLength: 200, className: 'large-text', help: 'Shown at the bottom of every page of the shop.' },
                         ]}
                     />
                     <h2>Store details</h2>
@@ -236,7 +240,7 @@ const Settings = () => {
                             </tr>
                             <tr>
                                 <th scope="row">Low stock threshold</th>
-                                <td>{meta.low_stock_threshold} or fewer items</td>
+                                <td>{meta.lowStockThreshold} or fewer items</td>
                             </tr>
                         </tbody>
                     </table>
@@ -251,7 +255,7 @@ const Settings = () => {
                     <p>Track visits from your Facebook and Instagram ads. Leave it empty to turn the pixel off.</p>
                     <SiteSettingsForm
                         notify={notify}
-                        fields={[{ name: 'facebook_pixel_id', label: 'Pixel ID', maxLength: 20, placeholder: 'e.g. 123456789012345', help: 'Find it in Meta Events Manager. Digits only.' }]}
+                        fields={[{ name: 'facebookPixelId', label: 'Pixel ID', maxLength: 20, placeholder: 'e.g. 123456789012345', help: 'Find it in Meta Events Manager. Digits only.' }]}
                     />
                 </>
             )}
