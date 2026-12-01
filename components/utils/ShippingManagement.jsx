@@ -296,7 +296,7 @@ const ShippingManagement = () => {
                                                         key={itm?.id}
                                                         onClick={() => paymentMethodChangeHandler(itm?.id)}
                                                     >
-                                                        <img src={itm?.icon} />
+                                                        <img alt="" src={itm?.icon} />
                                                         <span>{itm?.label}</span>
                                                     </div>
                                                 ))
@@ -350,7 +350,7 @@ const ShippingManagement = () => {
                                                                     > */}
                                                                         <div className='cart-item'>
                                                                             <div>
-                                                                                <img src={MEDIA_BASE + itm?.flashProduct?.image} />
+                                                                                <img alt="" src={MEDIA_BASE + itm?.flashProduct?.image} />
                                                                             </div>
                                                                             <Space direction='vertical' className='cart-product-info'>
                                                                                 <p>{itm?.flashProduct?.title}</p>
@@ -464,7 +464,7 @@ const ShippingManagement = () => {
                     </div>
                 </Spin>
                 <a className='whatsapp-icon' href={`https://wa.me/+8801829003004?text=Hi, I want to purchase a product`}>
-                    <img src='/icon/whatsapp.svg' />
+                    <img alt="WhatsApp" src='/icon/whatsapp.svg' />
                 </a>
             </section>
         </>

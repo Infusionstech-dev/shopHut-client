@@ -221,5 +221,10 @@ variables for the live API and the shop's own address (`NEXT_PUBLIC_SITE_URL`). 
   area.
 - The address book tab (`components/utils/MyAddress.jsx`) is switched off in
   `components/utils/Profile.jsx`.
-- `yarn lint` passes with warnings (plain `<img>` tags, hook dependencies), and Ant Design prints
+- `yarn lint` and `yarn build` pass. The 8 warnings left are hook dependencies
+  (`react-hooks/exhaustive-deps`). The missing ones are Ant Design form instances and fetch
+  functions defined in the component. They are left as they are: adding them changes when the
+  effects run, which needs a check of each page. Plain `<img>` tags
+  are allowed (`.eslintrc.json`): `next/image` optimises images through a server, which a static
+  export doesn't have, and the pictures come from the API or the image bucket. Ant Design prints
   some deprecation warnings in the browser console during development.
