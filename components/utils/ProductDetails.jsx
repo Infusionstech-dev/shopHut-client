@@ -29,6 +29,8 @@ const ProductDetails = ({ categories, brands }) => {
     const lastShown = firstShown + allProducts.products.length - 1;
     const searchParams = useSearchParams()
     const queryParams = Object.fromEntries(searchParams.entries());
+    // The navbar search sends ?q=; older links use ?search= (GET all reads both, q first).
+    const searchText = (queryParams.q || queryParams.search || '').trim();
     // Set from the URL by the effect below; starting empty avoids a stray
     // unfiltered request racing the filtered one on first load.
     const [apiUrls, setApiUrls] = useState(null);
@@ -237,7 +239,7 @@ const ProductDetails = ({ categories, brands }) => {
                     <div className='container'>
                         {
                             allProducts.meta?.total && allProducts.products.length ?
-                                <p>Showing {firstShown} to {lastShown} of {allProducts.meta.total} results for <b>{`"${haveCategories?.id ? haveCategories?.title:"Discover"}"`}</b></p> : <p>No results found</p>
+                                <p>Showing {firstShown} to {lastShown} of {allProducts.meta.total} results for <b>{`"${searchText || (haveCategories?.id ? haveCategories?.title : "Discover")}"`}</b></p> : <p>No results found</p>
                         }
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                             <span style={{ marginRight: '10px' }}>Sort By</span>
