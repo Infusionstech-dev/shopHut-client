@@ -28,11 +28,12 @@ const MyOrder = () => {
   const [cancellationForm] = Form.useForm();
   const [orderDetails, setOrderDetails] = useState(null);
   const [orderList, setOrderList] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // true until the first answer, so "No order yet" does not show while the session is restored.
+  const [loading, setLoading] = useState(true);
   const [filterOrderList, setFilterOrderList] = useState('all');
   const [openCancelModal, setOpenCancelModal] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
-  const { commonData } = useAppContext();
+  const { commonData, authReady, isLoggedIn } = useAppContext();
 
   useEffect(() => {
     // Order ids are 24 hex characters; anything else in the address goes back to the list.
@@ -43,6 +44,11 @@ const MyOrder = () => {
 
 
   useEffect(() => {
+    // After a page load the access token comes back only when the first refresh answers.
+    // order/by-user accepts guests, so asking earlier gets just this browser's orders (no 401 to
+    // retry on) and misses the account's orders placed elsewhere. Ask again on sign-in or out.
+    if (!authReady) return;
+
     const fetchOrdersList = async () => {
       setLoading(true);
       try {
@@ -77,7 +83,7 @@ const MyOrder = () => {
     } else {
       fetchOrdersList();
     }
-  }, [filterOrderList, detailsParam]);
+  }, [filterOrderList, detailsParam, authReady, isLoggedIn]);
 
   const options = [
     { label: 'All', value: 'all' },
@@ -413,7 +419,7 @@ const MyOrder = () => {
                   </div>
                 ))
               ) : (
-                <NoProduct text='No order yet.' />
+                !loading && <NoProduct text='No order yet.' />
               )}
             </div>
           </div>
@@ -541,7 +547,7 @@ const MyOrder = () => {
                 </div>
               </div>
             ) : (
-              <NoProduct text='Order details not found.' />
+              !loading && <NoProduct text='Order details not found.' />
             )}
             <div
               style={{

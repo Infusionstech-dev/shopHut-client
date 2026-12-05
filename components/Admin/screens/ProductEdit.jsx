@@ -22,11 +22,11 @@ const BLANK = {
     title: '',
     slug: '',
     sku: '',
-    category: '',
-    brand: '',
-    store: '',
-    shipping_rule: '',
-    collections: [],
+    categoryId: '',
+    brandId: '',
+    storeId: '',
+    shippingRuleId: '',
+    collectionIds: [],
     selling: '',
     offered: '',
     stock: 0,
@@ -36,32 +36,39 @@ const BLANK = {
     warranty: false,
     overview: '',
     description: '',
-    sort_order: 0,
-    is_active: true,
+    sortOrder: 0,
+    isActive: true,
     attributes: [],
 };
 
 const toForm = (product) => ({
     title: product.title,
     slug: product.slug,
-    sku: product.sku,
-    category: product.category ?? '',
-    brand: product.brand ?? '',
-    store: product.store ?? '',
-    shipping_rule: product.shipping_rule ?? '',
-    collections: product.collections,
+    // v2 sends null for "none"; the inputs and selects want ''.
+    sku: product.sku ?? '',
+    categoryId: product.categoryId ?? '',
+    brandId: product.brandId ?? '',
+    storeId: product.storeId ?? '',
+    shippingRuleId: product.shippingRuleId ?? '',
+    collectionIds: product.collectionIds,
     selling: product.selling,
-    offered: product.offered < product.selling ? product.offered : '',
+    // Money is text ("690.00"), so it is compared as numbers.
+    offered: Number(product.offered) < Number(product.selling) ? product.offered : '',
     stock: product.stock,
     rating: product.rating,
-    badge: product.badge,
+    badge: product.badge ?? '',
     refundable: product.refundable,
     warranty: product.warranty,
-    overview: product.overview,
-    description: product.description,
-    sort_order: product.sort_order,
-    is_active: product.is_active,
-    attributes: product.attributes.map(({ title, values }, index) => ({ key: `a${index}`, title, values })),
+    overview: product.overview ?? '',
+    description: product.description ?? '',
+    sortOrder: product.sortOrder,
+    isActive: product.isActive,
+    // v2 gives the values as a list; the form edits them as "S, M, L".
+    attributes: product.attributes.map(({ title, values }, index) => ({
+        key: `a${index}`,
+        title,
+        values: Array.isArray(values) ? values.join(', ') : values,
+    })),
 });
 
 const toGallery = (product) => product.gallery.map((image) => ({ key: `id-${image.id}`, id: image.id, path: image.image }));
@@ -80,6 +87,12 @@ const MESSAGES = {
     duplicated: 'Product duplicated. This copy is a draft: review it, then publish it.',
 };
 
+// Problems in the options come per row ("attributes.0.values"): the box shows the first one.
+function AttributesError({ error }) {
+    const field = Object.keys(error?.errors || {}).find((key) => key === 'attributes' || key.startsWith('attributes.'));
+    return field ? <FieldError error={error} field={field} /> : null;
+}
+
 function CategoryBox({ categories, value, onChange, canAdd, onAdded }) {
     const [adding, setAdding] = useState(false);
     const [title, setTitle] = useState('');
@@ -89,7 +102,7 @@ function CategoryBox({ categories, value, onChange, canAdd, onAdded }) {
     const add = async () => {
         if (!title.trim()) return;
         try {
-            const body = await api.post('categories', { title, parent: parent || null });
+            const body = await api.post('categories', { title, parentId: parent || null });
             invalidateLookup('categories');
             onAdded(body.data);
             setTitle('');
@@ -101,7 +114,7 @@ function CategoryBox({ categories, value, onChange, canAdd, onAdded }) {
         }
     };
 
-    const tree = categories.filter((category) => !category.parent);
+    const tree = categories.filter((category) => !category.parentId);
     return (
         <div id="taxonomy-product_cat" className="categorydiv">
             <div className="tabs-panel">
@@ -111,18 +124,18 @@ function CategoryBox({ categories, value, onChange, canAdd, onAdded }) {
                             <label className="selectit">
                                 <input type="radio" name="product_category" checked={String(value) === String(category.id)} onChange={() => onChange(category.id)} />{' '}
                                 {category.title}
-                                {!category.is_active && <span className="description"> (hidden)</span>}
+                                {!category.isActive && <span className="description"> (hidden)</span>}
                             </label>
-                            {categories.some((child) => child.parent === category.id) && (
+                            {categories.some((child) => child.parentId === category.id) && (
                                 <ul className="children">
                                     {categories
-                                        .filter((child) => child.parent === category.id)
+                                        .filter((child) => child.parentId === category.id)
                                         .map((child) => (
                                             <li key={child.id}>
                                                 <label className="selectit">
                                                     <input type="radio" name="product_category" checked={String(value) === String(child.id)} onChange={() => onChange(child.id)} />{' '}
                                                     {child.title}
-                                                    {!child.is_active && <span className="description"> (hidden)</span>}
+                                                    {!child.isActive && <span className="description"> (hidden)</span>}
                                                 </label>
                                             </li>
                                         ))}
@@ -230,12 +243,18 @@ const ProductEdit = ({ isNew = false }) => {
     const [stockBase, setStockBase] = useState(null);
     const [tab, setTab] = useState('general');
     const [editStatus, setEditStatus] = useState(false);
-    const [editSlug, setEditSlug] = useState(false);
     const [saveError, setSaveError] = useState(null);
     const [busy, setBusy] = useState(false);
     const [notice, notify, clearNotice] = useNotice();
 
     useDocumentTitle(isNew ? 'Add new product' : product ? `Edit “${product.title}”` : 'Edit product');
+
+    // Duplicate opens the copy in this same screen: the last save's notice and errors were about
+    // the original, and would hide the "Product duplicated" message.
+    useEffect(() => {
+        clearNotice();
+        setSaveError(null);
+    }, [id, clearNotice]);
 
     useEffect(() => {
         if (!product) return;
@@ -253,8 +272,8 @@ const ProductEdit = ({ isNew = false }) => {
     useUnsavedChanges(dirty && !busy);
 
     const shippingRule = useMemo(
-        () => lookups.shipping.find((rule) => String(rule.id) === String(form?.shipping_rule)) || lookups.shipping.find((rule) => rule.is_default),
-        [lookups.shipping, form?.shipping_rule]
+        () => lookups.shipping.find((rule) => rule.id === form?.shippingRuleId) || lookups.shipping.find((rule) => rule.isDefault),
+        [lookups.shipping, form?.shippingRuleId]
     );
 
     if (!isNew && !id) return <AccessMessage title="Edit product" message="No product was selected." />;
@@ -264,11 +283,11 @@ const ProductEdit = ({ isNew = false }) => {
     const set = (field) => (event) => setForm({ ...form, [field]: event.target.type === 'checkbox' ? event.target.checked : event.target.value });
     const selling = Number(form.selling) || 0;
     const offered = form.offered === '' ? selling : Number(form.offered) || 0;
-    const stockStatus = Number(form.stock) <= 0 ? 'Out of stock' : Number(form.stock) <= meta.low_stock_threshold ? 'Low stock' : 'In stock';
+    const stockStatus = Number(form.stock) <= 0 ? 'Out of stock' : Number(form.stock) <= meta.lowStockThreshold ? 'Low stock' : 'In stock';
 
     const validate = () => {
         if (!form.title.trim()) return 'Enter a product name.';
-        if (!form.category) return 'Choose a category in the Product categories box.';
+        if (!form.categoryId) return 'Choose a category in the Product categories box.';
         if (!(Number(form.selling) > 0)) return 'Enter a regular price greater than 0 (Product data › General).';
         if (form.offered !== '' && Number(form.offered) > Number(form.selling)) return 'The sale price cannot be higher than the regular price.';
         return null;
@@ -280,34 +299,37 @@ const ProductEdit = ({ isNew = false }) => {
             notify('error', problem);
             return;
         }
-        const isActive = publish === undefined ? form.is_active : publish;
+        const isActive = publish === undefined ? form.isActive : publish;
+        // The gallery images kept, in their order. Sent on edits only: a new product has none yet.
+        const galleryIds = gallery.filter((item) => item.id).map((item) => item.id);
+        // v2 makes the slug from the title and never changes it, so it is not sent. Ids stay text
+        // (24 hex characters) and prices go as typed: v2 takes money as "690.00".
         const data = {
             title: form.title.trim(),
-            slug: form.slug,
-            sku: form.sku,
-            category: Number(form.category),
-            brand: form.brand ? Number(form.brand) : null,
-            store: form.store ? Number(form.store) : null,
-            shipping_rule: form.shipping_rule ? Number(form.shipping_rule) : null,
-            collections: form.collections,
-            selling: Number(form.selling),
-            offered: form.offered === '' ? null : Number(form.offered),
+            sku: form.sku || null,
+            categoryId: form.categoryId,
+            brandId: form.brandId || null,
+            storeId: form.storeId || null,
+            shippingRuleId: form.shippingRuleId || null,
+            collectionIds: form.collectionIds,
+            selling: String(form.selling).trim(),
+            offered: form.offered === '' ? null : String(form.offered).trim(),
             rating: Number(form.rating) || 0,
             badge: form.badge,
             refundable: form.refundable,
             warranty: form.warranty,
             overview: form.overview,
             description: form.description,
-            sort_order: Number(form.sort_order) || 0,
-            is_active: isActive,
+            sortOrder: Number(form.sortOrder) || 0,
+            isActive,
             attributes: form.attributes.filter((item) => item.title.trim() || item.values.trim()).map(({ title, values }) => ({ title, values })),
-            gallery_ids: gallery.filter((item) => item.id).map((item) => item.id),
+            ...(isNew ? {} : { galleryIds }),
         };
         // Send the stock only when it was changed here, with the number it replaces, so the
         // server can refuse it if orders have changed the stock in the meantime.
         const stock = Number(form.stock) || 0;
         if (isNew) data.stock = stock;
-        else if (stock !== stockBase) Object.assign(data, { stock, original_stock: stockBase });
+        else if (stock !== stockBase) Object.assign(data, { stock, originalStock: stockBase });
         if (!image.file && product?.image && !image.path) data.image = null;
         const uploads = gallery.filter((item) => item.file);
         const payload = toPayload(data, { image: image.file, 'gallery_add[]': uploads.map((item) => item.file) });
@@ -318,10 +340,10 @@ const ProductEdit = ({ isNew = false }) => {
             let saved = (isNew ? await api.post('products', payload) : await api.patch(`products/${id}`, payload)).data;
             // New images are added after the existing ones; put them where they were dropped.
             if (uploads.length) {
-                const added = saved.gallery.slice(data.gallery_ids.length).map((item) => item.id);
+                const added = saved.gallery.slice(galleryIds.length).map((item) => item.id);
                 const wanted = gallery.map((item) => (item.id ? item.id : added.shift())).filter(Boolean);
                 if (wanted.join() !== saved.gallery.map((item) => item.id).join()) {
-                    saved = (await api.patch(`products/${saved.id}`, { gallery_ids: wanted })).data;
+                    saved = (await api.patch(`products/${saved.id}`, { galleryIds: wanted })).data;
                 }
             }
             if (isNew) {
@@ -337,7 +359,6 @@ const ProductEdit = ({ isNew = false }) => {
             setStockBase(saved.stock);
             setSnapshot(JSON.stringify([next, saved.image, nextGallery.map((item) => item.id)]));
             setEditStatus(false);
-            setEditSlug(false);
             notify('success', isActive ? 'Product updated.' : 'Product draft updated. It is hidden from the shop.');
         } catch (failure) {
             setSaveError(failure);
@@ -375,7 +396,7 @@ const ProductEdit = ({ isNew = false }) => {
 
     const storefrontUrl = id ? `/products/details?product_id=${id}` : null;
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const published = product?.is_active;
+    const published = product?.isActive;
     const canSave = isNew ? can('products.create') : can('products.update');
 
     return (
@@ -426,17 +447,8 @@ const ProductEdit = ({ isNew = false }) => {
                                             )}
                                             <span className="slug-sep">·</span>
                                             <strong>Slug:</strong>{' '}
-                                            {editSlug ? (
-                                                <>
-                                                    <input type="text" id="new-post-slug" value={form.slug} onChange={set('slug')} />{' '}
-                                                    <button type="button" className="button button-small" onClick={() => setEditSlug(false)}>OK</button>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <span id="editable-post-name">{form.slug || '(from the name)'}</span>{' '}
-                                                    <button type="button" className="button button-small edit-slug" onClick={() => setEditSlug(true)}>Edit</button>
-                                                </>
-                                            )}
+                                            {/* v2 makes the slug from the name once and never changes it. */}
+                                            <span id="editable-post-name">{form.slug || '(from the name)'}</span>
                                             <FieldError error={saveError} field="slug" />
                                         </div>
                                     </div>
@@ -452,7 +464,7 @@ const ProductEdit = ({ isNew = false }) => {
                             <Postbox id="submitdiv" title={isNew ? 'Publish' : 'Publish'} closable={false}>
                                 <div className="submitbox" id="submitpost">
                                     <div id="minor-publishing">
-                                        {(isNew || !form.is_active) && (
+                                        {(isNew || !form.isActive) && (
                                             <div id="minor-publishing-actions">
                                                 <div id="save-action">
                                                     <button type="button" className="button" onClick={() => save(false)} disabled={busy || !canSave}>Save Draft</button>
@@ -462,13 +474,13 @@ const ProductEdit = ({ isNew = false }) => {
                                         )}
                                         <div id="misc-publishing-actions">
                                             <div className="misc-pub-section misc-pub-post-status">
-                                                Status: <strong id="post-status-display">{isNew ? 'Not saved yet' : form.is_active ? 'Published' : 'Draft'}</strong>{' '}
+                                                Status: <strong id="post-status-display">{isNew ? 'Not saved yet' : form.isActive ? 'Published' : 'Draft'}</strong>{' '}
                                                 {!isNew && !editStatus && (
                                                     <button type="button" className="edit-post-status button-link" onClick={() => setEditStatus(true)}>Edit</button>
                                                 )}
                                                 {editStatus && (
                                                     <div id="post-status-select">
-                                                        <select value={String(form.is_active)} onChange={(event) => setForm({ ...form, is_active: event.target.value === 'true' })}>
+                                                        <select value={String(form.isActive)} onChange={(event) => setForm({ ...form, isActive: event.target.value === 'true' })}>
                                                             <option value="true">Published</option>
                                                             <option value="false">Draft</option>
                                                         </select>{' '}
@@ -477,14 +489,14 @@ const ProductEdit = ({ isNew = false }) => {
                                                 )}
                                             </div>
                                             <div className="misc-pub-section misc-pub-visibility">
-                                                Catalog visibility: <strong>{form.is_active ? 'Shop and search results' : 'Hidden'}</strong>
+                                                Catalog visibility: <strong>{form.isActive ? 'Shop and search results' : 'Hidden'}</strong>
                                             </div>
                                             <div className="misc-pub-section curtime misc-pub-curtime">
-                                                {isNew ? <>Publish <strong>immediately</strong></> : <>Created on: <strong>{dateTime(product.created_at)}</strong></>}
+                                                {isNew ? <>Publish <strong>immediately</strong></> : <>Created on: <strong>{dateTime(product.createdAt)}</strong></>}
                                             </div>
                                             {!isNew && (
                                                 <div className="misc-pub-section misc-pub-revisions">
-                                                    Last modified: <strong>{dateTime(product.updated_at)}</strong>
+                                                    Last modified: <strong>{dateTime(product.updatedAt)}</strong>
                                                 </div>
                                             )}
                                             {!isNew && can('products.create') && (
@@ -503,7 +515,7 @@ const ProductEdit = ({ isNew = false }) => {
                                         </div>
                                         <div id="publishing-action">
                                             {busy && <span className="spinner is-active" />}
-                                            {isNew || !form.is_active ? (
+                                            {isNew || !form.isActive ? (
                                                 <button type="button" className="button button-primary button-large" onClick={() => save(true)} disabled={busy || !canSave}>
                                                     Publish
                                                 </button>
@@ -519,19 +531,19 @@ const ProductEdit = ({ isNew = false }) => {
                             <Postbox id="product_catdiv" title="Product categories">
                                 <CategoryBox
                                     categories={lookups.categories}
-                                    value={form.category}
-                                    onChange={(category) => setForm({ ...form, category })}
+                                    value={form.categoryId}
+                                    onChange={(categoryId) => setForm({ ...form, categoryId })}
                                     canAdd={can('categories.create')}
                                     onAdded={(category) => {
                                         lookups.refresh('categories');
-                                        setForm((state) => ({ ...state, category: category.id }));
+                                        setForm((state) => ({ ...state, categoryId: category.id }));
                                     }}
                                 />
-                                <FieldError error={saveError} field="category" />
+                                <FieldError error={saveError} field="categoryId" />
                             </Postbox>
 
                             <Postbox id="product_branddiv" title="Brand">
-                                <select className="widefat" value={form.brand} onChange={set('brand')} aria-label="Brand">
+                                <select className="widefat" value={form.brandId} onChange={set('brandId')} aria-label="Brand">
                                     <option value="">— No brand —</option>
                                     {lookups.brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.title}</option>)}
                                 </select>
@@ -539,7 +551,7 @@ const ProductEdit = ({ isNew = false }) => {
                             </Postbox>
 
                             <Postbox id="product_storediv" title="Store">
-                                <select className="widefat" value={form.store} onChange={set('store')} aria-label="Store">
+                                <select className="widefat" value={form.storeId} onChange={set('storeId')} aria-label="Store">
                                     <option value="">— No store —</option>
                                     {lookups.stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
                                 </select>
@@ -559,7 +571,8 @@ const ProductEdit = ({ isNew = false }) => {
 
                             <Postbox id="woocommerce-product-images" title="Product gallery">
                                 <GalleryField items={gallery} onChange={setGallery} />
-                                <FieldError error={saveError} field="gallery_add" />
+                                <FieldError error={saveError} field="gallery_add[]" />
+                                <FieldError error={saveError} field="galleryIds" />
                             </Postbox>
 
                             <Postbox id="product_collections" title="Home page">
@@ -570,13 +583,13 @@ const ProductEdit = ({ isNew = false }) => {
                                             <label className="selectit">
                                                 <input
                                                     type="checkbox"
-                                                    checked={form.collections.includes(collection.id)}
+                                                    checked={form.collectionIds.includes(collection.id)}
                                                     onChange={(event) =>
                                                         setForm({
                                                             ...form,
-                                                            collections: event.target.checked
-                                                                ? [...form.collections, collection.id]
-                                                                : form.collections.filter((value) => value !== collection.id),
+                                                            collectionIds: event.target.checked
+                                                                ? [...form.collectionIds, collection.id]
+                                                                : form.collectionIds.filter((value) => value !== collection.id),
                                                         })
                                                     }
                                                 />{' '}
@@ -585,6 +598,7 @@ const ProductEdit = ({ isNew = false }) => {
                                         </li>
                                     ))}
                                 </ul>
+                                <FieldError error={saveError} field="collectionIds" />
                             </Postbox>
                         </div>
 
@@ -647,7 +661,7 @@ const ProductEdit = ({ isNew = false }) => {
                                                     <label>Stock status</label>
                                                     <span className="readonly-value">
                                                         <strong>{stockStatus}</strong> — at 0 the product shows “Out of stock” and cannot be bought. Low stock means{' '}
-                                                        {meta.low_stock_threshold} or fewer.
+                                                        {meta.lowStockThreshold} or fewer.
                                                     </span>
                                                 </p>
                                             </div>
@@ -659,12 +673,13 @@ const ProductEdit = ({ isNew = false }) => {
                                             <div className="options_group">
                                                 <p className="form-field">
                                                     <label htmlFor="_shipping_rule">Shipping rule</label>
-                                                    <select id="_shipping_rule" value={form.shipping_rule} onChange={set('shipping_rule')}>
+                                                    <select id="_shipping_rule" value={form.shippingRuleId} onChange={set('shippingRuleId')}>
                                                         <option value="">Default (the store’s standard charges)</option>
                                                         {lookups.shipping.map((rule) => (
-                                                            <option key={rule.id} value={rule.id}>{rule.title}{rule.is_default ? ' (default)' : ''}</option>
+                                                            <option key={rule.id} value={rule.id}>{rule.title}{rule.isDefault ? ' (default)' : ''}</option>
                                                         ))}
                                                     </select>
+                                                    <FieldError error={saveError} field="shippingRuleId" />
                                                 </p>
                                                 {shippingRule && (
                                                     <p className="form-field">
@@ -688,7 +703,7 @@ const ProductEdit = ({ isNew = false }) => {
                                     {tab === 'attributes' && (
                                         <div className="panel">
                                             <AttributesPanel attributes={form.attributes} onChange={(attributes) => setForm({ ...form, attributes })} />
-                                            <FieldError error={saveError} field="attributes" />
+                                            <AttributesError error={saveError} />
                                         </div>
                                     )}
 
@@ -699,6 +714,7 @@ const ProductEdit = ({ isNew = false }) => {
                                                     <label htmlFor="_badge">Badge</label>
                                                     <input type="text" id="_badge" className="short" maxLength={30} placeholder="e.g. Hot, Sale, New" value={form.badge} onChange={set('badge')} />
                                                     <span className="description">A short label on the product card.</span>
+                                                    <FieldError error={saveError} field="badge" />
                                                 </p>
                                                 <p className="form-field">
                                                     <label htmlFor="_rating">Rating</label>
@@ -708,8 +724,9 @@ const ProductEdit = ({ isNew = false }) => {
                                                 </p>
                                                 <p className="form-field">
                                                     <label htmlFor="_menu_order">Menu order</label>
-                                                    <input type="number" id="_menu_order" className="short" min="0" step="1" value={form.sort_order} onChange={set('sort_order')} />
+                                                    <input type="number" id="_menu_order" className="short" min="0" step="1" value={form.sortOrder} onChange={set('sortOrder')} />
                                                     <span className="description">Lower numbers come first when shoppers sort by “Featured”.</span>
+                                                    <FieldError error={saveError} field="sortOrder" />
                                                 </p>
                                             </div>
                                             <div className="options_group">

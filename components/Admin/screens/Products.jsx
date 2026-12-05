@@ -12,13 +12,14 @@ import { ListScreen, useListScreen } from '../ui/ListTable';
 import { Notice, Thumb } from '../ui/core';
 
 export function StockMark({ product }) {
-    if (product.stock_status === 'outofstock') return <mark className="outofstock">Out of stock</mark>;
-    if (product.stock_status === 'lowstock') return <mark className="lowstock">Low stock ({numberFormat(product.stock)})</mark>;
+    if (product.stockStatus === 'outofstock') return <mark className="outofstock">Out of stock</mark>;
+    if (product.stockStatus === 'lowstock') return <mark className="lowstock">Low stock ({numberFormat(product.stock)})</mark>;
     return <mark className="instock">In stock ({numberFormat(product.stock)})</mark>;
 }
 
 export function PriceHtml({ selling, offered }) {
-    if (offered < selling) {
+    // Money comes as text ("690.00"): compared as text, "990.00" would be above "1250.00".
+    if (Number(offered) < Number(selling)) {
         return (
             <span className="price">
                 <del aria-label={`Regular price ${money(selling)}`}>{money(selling)}</del> <ins>{money(offered)}</ins>
@@ -34,12 +35,12 @@ function QuickEdit({ product, span, categories, collections, onCancel, onSaved, 
         slug: product.slug,
         sku: product.sku,
         selling: product.selling,
-        offered: product.offered < product.selling ? product.offered : '',
+        offered: Number(product.offered) < Number(product.selling) ? product.offered : '',
         stock: product.stock,
-        is_active: product.is_active,
-        category: product.category.id,
+        isActive: product.isActive,
+        categoryId: product.category?.id || '',
         badge: product.badge || '',
-        collections: product.collections,
+        collectionIds: product.collectionIds,
     });
     const [error, setError] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -48,16 +49,19 @@ function QuickEdit({ product, span, categories, collections, onCancel, onSaved, 
     const save = async () => {
         setBusy(true);
         setError(null);
-        const { stock, ...fields } = form;
+        // v2 makes the slug from the title once and never changes it, so it is not sent.
+        const { stock, slug, ...fields } = form;
         try {
             await api.patch(`products/${product.id}`, {
                 ...fields,
-                selling: Number(fields.selling),
-                offered: fields.offered === '' ? null : Number(fields.offered),
-                category: Number(fields.category),
-                is_active: fields.is_active === true || fields.is_active === 'true',
+                // Money and ids stay text: v2 takes "690.00" and 24-character hex ids.
+                offered: fields.offered === '' ? null : fields.offered,
+                sku: fields.sku || null,
+                // A row without a category keeps it that way rather than sending an empty id.
+                categoryId: fields.categoryId || undefined,
+                isActive: fields.isActive === true || fields.isActive === 'true',
                 // A changed stock goes with the number it replaces: orders may have changed it since.
-                ...(Number(stock) !== product.stock ? { stock: Number(stock), original_stock: product.stock } : {}),
+                ...(Number(stock) !== product.stock ? { stock: Number(stock), originalStock: product.stock } : {}),
             });
             onSaved();
         } catch (failure) {
@@ -81,11 +85,11 @@ function QuickEdit({ product, span, categories, collections, onCancel, onSaved, 
                             </label>
                             <label>
                                 <span className="title">Slug</span>
-                                <span className="input-text-wrap"><input type="text" value={form.slug} onChange={set('slug')} /></span>
+                                <span className="input-text-wrap"><input type="text" value={form.slug} readOnly title="Made from the name when the product was created; it does not change." /></span>
                             </label>
                             <label>
                                 <span className="title">SKU</span>
-                                <span className="input-text-wrap"><input type="text" value={form.sku} onChange={set('sku')} /></span>
+                                <span className="input-text-wrap"><input type="text" value={form.sku || ''} onChange={set('sku')} /></span>
                             </label>
                             <div className="inline-edit-group">
                                 <label className="alignleft">
@@ -102,7 +106,7 @@ function QuickEdit({ product, span, categories, collections, onCancel, onSaved, 
                     <fieldset className="inline-edit-col-center">
                         <div className="inline-edit-col">
                             <span className="title inline-edit-categories-label">Category</span>
-                            <select value={form.category} onChange={set('category')} className="wide-select">
+                            <select value={form.categoryId} onChange={set('categoryId')} className="wide-select">
                                 <CategoryOptions categories={categories} />
                             </select>
                             <span className="title">Home page</span>
@@ -112,13 +116,13 @@ function QuickEdit({ product, span, categories, collections, onCancel, onSaved, 
                                         <label>
                                             <input
                                                 type="checkbox"
-                                                checked={form.collections.includes(collection.id)}
+                                                checked={form.collectionIds.includes(collection.id)}
                                                 onChange={(event) =>
                                                     setForm({
                                                         ...form,
-                                                        collections: event.target.checked
-                                                            ? [...form.collections, collection.id]
-                                                            : form.collections.filter((id) => id !== collection.id),
+                                                        collectionIds: event.target.checked
+                                                            ? [...form.collectionIds, collection.id]
+                                                            : form.collectionIds.filter((id) => id !== collection.id),
                                                     })
                                                 }
                                             />{' '}
@@ -141,7 +145,7 @@ function QuickEdit({ product, span, categories, collections, onCancel, onSaved, 
                             </label>
                             <label className="inline-edit-status">
                                 <span className="title">Status</span>
-                                <select value={String(form.is_active)} onChange={(event) => setForm({ ...form, is_active: event.target.value === 'true' })}>
+                                <select value={String(form.isActive)} onChange={(event) => setForm({ ...form, isActive: event.target.value === 'true' })}>
                                     <option value="true">Published</option>
                                     <option value="false">Draft</option>
                                 </select>
@@ -169,8 +173,8 @@ const PRICE_MODES = [
 
 function BulkEdit({ products, categories, brands, stores, shipping, collections, onCancel, onDone, onRemove }) {
     const [form, setForm] = useState({
-        regular_mode: '', regular_value: '', sale_mode: '', sale_value: '', stock: '', is_active: '', category: '', brand: '',
-        store: '', shipping_rule: '', badge_mode: '', badge: '', collections_add: [], collections_remove: [],
+        regularMode: '', regularValue: '', saleMode: '', saleValue: '', stock: '', isActive: '', categoryId: '', brandId: '',
+        storeId: '', shippingRuleId: '', badgeMode: '', badge: '', collectionsAdd: [], collectionsRemove: [],
     });
     const [error, setError] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -178,17 +182,18 @@ function BulkEdit({ products, categories, brands, stores, shipping, collections,
 
     const save = async () => {
         const data = {};
-        if (form.regular_mode) data.regular_price = { mode: form.regular_mode, value: form.regular_value };
-        if (form.sale_mode) data.sale_price = { mode: form.sale_mode, value: form.sale_value };
+        // Ids stay text: v2's are 24-character hex strings.
+        if (form.regularMode) data.regularPrice = { mode: form.regularMode, value: form.regularValue };
+        if (form.saleMode) data.salePrice = { mode: form.saleMode, value: form.saleValue };
         if (form.stock !== '') data.stock = Number(form.stock);
-        if (form.is_active !== '') data.is_active = form.is_active === 'true';
-        if (form.category) data.category = Number(form.category);
-        if (form.brand) data.brand = form.brand === 'none' ? null : Number(form.brand);
-        if (form.store) data.store = form.store === 'none' ? null : Number(form.store);
-        if (form.shipping_rule) data.shipping_rule = Number(form.shipping_rule);
-        if (form.badge_mode) data.badge = form.badge_mode === 'clear' ? '' : form.badge;
-        if (form.collections_add.length) data.collections_add = form.collections_add;
-        if (form.collections_remove.length) data.collections_remove = form.collections_remove;
+        if (form.isActive !== '') data.isActive = form.isActive === 'true';
+        if (form.categoryId) data.categoryId = form.categoryId;
+        if (form.brandId) data.brandId = form.brandId === 'none' ? null : form.brandId;
+        if (form.storeId) data.storeId = form.storeId === 'none' ? null : form.storeId;
+        if (form.shippingRuleId) data.shippingRuleId = form.shippingRuleId;
+        if (form.badgeMode) data.badge = form.badgeMode === 'clear' ? '' : form.badge;
+        if (form.collectionsAdd.length) data.collectionsAdd = form.collectionsAdd;
+        if (form.collectionsRemove.length) data.collectionsRemove = form.collectionsRemove;
         if (!Object.keys(data).length) {
             setError('Choose at least one change.');
             return;
@@ -229,26 +234,26 @@ function BulkEdit({ products, categories, brands, stores, shipping, collections,
                     <div className="inline-edit-col">
                         <label>
                             <span className="title">Price</span>
-                            <select value={form.regular_mode} onChange={set('regular_mode')}>
+                            <select value={form.regularMode} onChange={set('regularMode')}>
                                 {PRICE_MODES.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}
                             </select>
                         </label>
-                        {form.regular_mode && (
+                        {form.regularMode && (
                             <label className="change-input">
-                                <input type="text" placeholder="Enter price (৳) or %" value={form.regular_value} onChange={set('regular_value')} />
+                                <input type="text" placeholder="Enter price (৳) or %" value={form.regularValue} onChange={set('regularValue')} />
                             </label>
                         )}
                         <label>
                             <span className="title">Sale</span>
-                            <select value={form.sale_mode} onChange={set('sale_mode')}>
+                            <select value={form.saleMode} onChange={set('saleMode')}>
                                 {PRICE_MODES.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}
                                 <option value="regular_minus">Set to regular price decreased by (fixed amount or %):</option>
                                 <option value="clear">Remove the sale price (sell at the regular price)</option>
                             </select>
                         </label>
-                        {form.sale_mode && form.sale_mode !== 'clear' && (
+                        {form.saleMode && form.saleMode !== 'clear' && (
                             <label className="change-input">
-                                <input type="text" placeholder="Enter sale price (৳) or %" value={form.sale_value} onChange={set('sale_value')} />
+                                <input type="text" placeholder="Enter sale price (৳) or %" value={form.saleValue} onChange={set('saleValue')} />
                             </label>
                         )}
                         <label>
@@ -257,13 +262,13 @@ function BulkEdit({ products, categories, brands, stores, shipping, collections,
                         </label>
                         <label>
                             <span className="title">Badge</span>
-                            <select value={form.badge_mode} onChange={set('badge_mode')}>
+                            <select value={form.badgeMode} onChange={set('badgeMode')}>
                                 <option value="">— No change —</option>
                                 <option value="set">Change to:</option>
                                 <option value="clear">Remove badge</option>
                             </select>
                         </label>
-                        {form.badge_mode === 'set' && (
+                        {form.badgeMode === 'set' && (
                             <label className="change-input">
                                 <input type="text" maxLength={30} placeholder="e.g. Sale" value={form.badge} onChange={set('badge')} />
                             </label>
@@ -274,7 +279,7 @@ function BulkEdit({ products, categories, brands, stores, shipping, collections,
                     <div className="inline-edit-col">
                         <label>
                             <span className="title">Status</span>
-                            <select value={form.is_active} onChange={set('is_active')}>
+                            <select value={form.isActive} onChange={set('isActive')}>
                                 <option value="">— No change —</option>
                                 <option value="true">Published</option>
                                 <option value="false">Draft</option>
@@ -282,14 +287,14 @@ function BulkEdit({ products, categories, brands, stores, shipping, collections,
                         </label>
                         <label>
                             <span className="title">Category</span>
-                            <select value={form.category} onChange={set('category')}>
+                            <select value={form.categoryId} onChange={set('categoryId')}>
                                 <option value="">— No change —</option>
                                 <CategoryOptions categories={categories} />
                             </select>
                         </label>
                         <label>
                             <span className="title">Brand</span>
-                            <select value={form.brand} onChange={set('brand')}>
+                            <select value={form.brandId} onChange={set('brandId')}>
                                 <option value="">— No change —</option>
                                 <option value="none">No brand</option>
                                 {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.title}</option>)}
@@ -297,7 +302,7 @@ function BulkEdit({ products, categories, brands, stores, shipping, collections,
                         </label>
                         <label>
                             <span className="title">Store</span>
-                            <select value={form.store} onChange={set('store')}>
+                            <select value={form.storeId} onChange={set('storeId')}>
                                 <option value="">— No change —</option>
                                 <option value="none">No store</option>
                                 {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
@@ -305,7 +310,7 @@ function BulkEdit({ products, categories, brands, stores, shipping, collections,
                         </label>
                         <label>
                             <span className="title">Shipping</span>
-                            <select value={form.shipping_rule} onChange={set('shipping_rule')}>
+                            <select value={form.shippingRuleId} onChange={set('shippingRuleId')}>
                                 <option value="">— No change —</option>
                                 {shipping.map((rule) => <option key={rule.id} value={rule.id}>{rule.title}</option>)}
                             </select>
@@ -315,8 +320,8 @@ function BulkEdit({ products, categories, brands, stores, shipping, collections,
                             {collections.map((collection) => (
                                 <span key={collection.id} className="bulk-collection">
                                     <span>{collection.title}</span>
-                                    <label><input type="checkbox" checked={form.collections_add.includes(collection.id)} onChange={toggle('collections_add', collection.id)} /> Add</label>
-                                    <label><input type="checkbox" checked={form.collections_remove.includes(collection.id)} onChange={toggle('collections_remove', collection.id)} /> Remove</label>
+                                    <label><input type="checkbox" checked={form.collectionsAdd.includes(collection.id)} onChange={toggle('collectionsAdd', collection.id)} /> Add</label>
+                                    <label><input type="checkbox" checked={form.collectionsRemove.includes(collection.id)} onChange={toggle('collectionsRemove', collection.id)} /> Remove</label>
                                 </span>
                             ))}
                         </div>
@@ -388,7 +393,7 @@ const Products = () => {
             render: (product) => (
                 <strong>
                     <Link className="row-title" href={`/admin/products/edit?id=${product.id}`}>{product.title}</Link>
-                    {!product.is_active && <span className="post-state"> — Draft</span>}
+                    {!product.isActive && <span className="post-state"> — Draft</span>}
                 </strong>
             ),
         },
@@ -398,9 +403,12 @@ const Products = () => {
         {
             key: 'categories',
             label: 'Categories',
-            render: (product) => (
-                <Link href={`/admin/products?category=${product.category.id}`}>{product.category.path}</Link>
-            ),
+            render: (product) =>
+                product.category ? (
+                    <Link href={`/admin/products?category=${product.category.id}`}>{product.category.path}</Link>
+                ) : (
+                    <span className="na">–</span>
+                ),
         },
         { key: 'brand', label: 'Brand', render: (product) => (product.brand ? <Link href={`/admin/products?brand=${product.brand.id}`}>{product.brand.title}</Link> : <span className="na">–</span>) },
         {
@@ -409,10 +417,10 @@ const Products = () => {
             title: 'Home page collections',
             width: 120,
             render: (product) =>
-                product.collections.length ? (
+                product.collectionIds.length ? (
                     <span className="wpa-collection-tags">
                         {meta.collections
-                            .filter((collection) => product.collections.includes(collection.id))
+                            .filter((collection) => product.collectionIds.includes(collection.id))
                             .map((collection) => (
                                 <span key={collection.id} className="wpa-tag">{collection.title}</span>
                             ))}
@@ -428,9 +436,9 @@ const Products = () => {
             firstOrder: 'desc',
             render: (product) => (
                 <>
-                    {product.is_active ? 'Published' : 'Last Modified'}
+                    {product.isActive ? 'Published' : 'Last Modified'}
                     <br />
-                    {listDate(product.is_active ? product.created_at : product.updated_at)}
+                    {listDate(product.isActive ? product.createdAt : product.updatedAt)}
                 </>
             ),
         },
@@ -442,7 +450,7 @@ const Products = () => {
         canEdit && { label: 'Quick Edit', onClick: () => { setBulkEdit(null); setQuickEdit(product.id); }, className: 'inline' },
         canDelete && { label: 'Delete', onClick: () => remove(product), className: 'trash' },
         can('products.create') && { label: 'Duplicate', onClick: () => duplicate(product), className: 'duplicate' },
-        product.is_active && { label: 'View', href: `/products/details?product_id=${product.id}`, external: true, className: 'view' },
+        product.isActive && { label: 'View', href: `/products/details?product_id=${product.id}`, external: true, className: 'view' },
     ];
 
     const bulkActions = [
@@ -463,7 +471,7 @@ const Products = () => {
             <select id="stock_status" value={filters.stock || ''} onChange={(event) => setFilters({ ...filters, stock: event.target.value })}>
                 <option value="">Filter by stock status</option>
                 <option value="in">In stock</option>
-                <option value="low">Low stock ({meta.low_stock_threshold} or fewer)</option>
+                <option value="low">Low stock ({meta.lowStockThreshold} or fewer)</option>
                 <option value="out">Out of stock</option>
             </select>
             {lookups.brands.length > 0 && (
@@ -519,7 +527,7 @@ const Products = () => {
             }
             tableProps={{
                 rowActions,
-                rowClassName: (product) => (product.is_active ? '' : 'status-draft'),
+                rowClassName: (product) => (product.isActive ? '' : 'status-draft'),
                 renderRow: (product, span) =>
                     quickEdit === product.id ? (
                         <QuickEdit

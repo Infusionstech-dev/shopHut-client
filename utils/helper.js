@@ -1,5 +1,24 @@
 
 
+// The API answers a rejected form with 400, message "Validation failed" and data
+// [{ in, field, message }]. Returns { fields, message }: fields are Ant Design setFields entries
+// ({ name, errors }) for the fields this form has (`rename` maps API names to form names, e.g.
+// { confirmPassword: 'confirm_password' }); message is the first reason, for the toast, or the
+// API's message when it named no field.
+export const apiFormErrors = (error, fieldNames, rename = {}) => {
+    const body = error?.response?.data;
+    const list = Array.isArray(body?.data) ? body.data.filter((item) => item?.field && item?.message) : [];
+    const byField = {};
+    list.forEach((item) => {
+        const name = rename[item.field] || item.field;
+        if (fieldNames.includes(name)) (byField[name] = byField[name] || []).push(item.message);
+    });
+    return {
+        fields: Object.entries(byField).map(([name, errors]) => ({ name, errors })),
+        message: list[0]?.message || body?.message || 'Something went wrong. Please try again.',
+    };
+};
+
 export function calculateDiscount(sellingPrice, offeredPrice) {
     if (sellingPrice <= 0) throw new Error("Invalid selling price");
     return Math.round(((sellingPrice - offeredPrice) / sellingPrice) * 100);

@@ -69,6 +69,8 @@ export function useListScreen({ endpoint, screen, filterKeys = [], defaultPerPag
             : null,
         rows: result.data?.rows || [],
         counts: result.data?.meta?.counts || {},
+        // The whole meta, for screens with extras of their own (the orders' months).
+        meta: result.data?.meta || null,
         loading: result.loading,
         error: result.error,
         reload: result.reload,

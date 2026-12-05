@@ -13,19 +13,22 @@ import { ImageField } from '../ui/media';
 /*
  * WordPress's taxonomy screens (Products > Categories): an "Add New" form beside
  * the list, and an edit page per item (?edit=<id>). Driven by a config:
- * { endpoint, lookup, perm: 'catalog.<model>', singular, plural, title, fields, columns(...), views(counts), bulkActions(can) }
- * Field types: text, textarea, number, checkbox, image, parent.
+ * { endpoint, lookup, perm: '<resource>' (as in 'categories.update'), singular, plural, title, fields, columns(...), views(counts), bulkActions(can) }
+ * Field types: text, textarea, number, checkbox, image, parent, readonly.
+ * A readonly field (the slug, which v2 makes itself) is shown on the edit page only and never sent.
  */
+
+const editable = (fields) => fields.filter((field) => field.type !== 'readonly');
 
 const emptyValues = (fields) =>
     Object.fromEntries(
-        fields.map((field) => [field.name, field.type === 'image' ? { path: null, file: null } : field.type === 'checkbox' ? field.default ?? true : field.default ?? ''])
+        editable(fields).map((field) => [field.name, field.type === 'image' ? { path: null, file: null } : field.type === 'checkbox' ? field.default ?? true : field.default ?? ''])
     );
 
 function buildPayload(fields, values, original) {
     const data = {};
     const files = {};
-    fields.forEach((field) => {
+    editable(fields).forEach((field) => {
         const value = values[field.name];
         if (field.type === 'image') {
             if (value.file) files[field.name] = value.file;
@@ -45,6 +48,8 @@ function buildPayload(fields, values, original) {
 function FieldInput({ field, value, onChange, categories, exclude, idPrefix }) {
     const id = `${idPrefix}-${field.name}`;
     switch (field.type) {
+        case 'readonly':
+            return <input id={id} type="text" size={40} className="code" value={value} readOnly />;
         case 'textarea':
             return <textarea id={id} rows={4} cols={40} value={value} maxLength={field.maxLength} onChange={(event) => onChange(event.target.value)} />;
         case 'number':
@@ -106,7 +111,7 @@ function AddForm({ config, onAdded }) {
         <div className="form-wrap">
             <h2>Add New {config.singularTitle}</h2>
             <form id="addtag" onSubmit={submit}>
-                {config.fields.map((field) => (
+                {editable(config.fields).map((field) => (
                     <div key={field.name} className={`form-field term-${field.name}-wrap ${field.required ? 'form-required' : ''}`}>
                         {field.type !== 'checkbox' && <label htmlFor={`tag-${field.name}`}>{field.label}</label>}
                         {field.type === 'checkbox' && <span className="label-like">{field.label}</span>}
@@ -166,7 +171,7 @@ function TermList({ config }) {
     const rowActions = (item) => [
         canChange && { label: 'Edit', href: `${config.listHref}?edit=${item.id}`, className: 'edit' },
         canDelete && { label: 'Delete', onClick: () => remove(item), className: 'delete' },
-        config.viewUrl && item.is_active !== false && { label: 'View', href: config.viewUrl(item), external: true, className: 'view' },
+        config.viewUrl && item.isActive !== false && { label: 'View', href: config.viewUrl(item), external: true, className: 'view' },
     ];
 
     return (
@@ -181,7 +186,7 @@ function TermList({ config }) {
             ]}
             columns={config.columns({ patch, canChange })}
             emptyMessage={`No ${config.plural} found.`}
-            tableProps={{ rowActions, rowClassName: (item) => (item.is_active === false ? 'status-draft' : '') }}
+            tableProps={{ rowActions, rowClassName: (item) => (item.isActive === false ? 'status-draft' : '') }}
             aside={
                 canAdd ? (
                     <AddForm
@@ -218,7 +223,7 @@ function TermEdit({ config, id }) {
         const next = Object.fromEntries(
             config.fields.map((field) => [
                 field.name,
-                field.type === 'image' ? { path: record[field.name], file: null } : field.type === 'parent' ? record[field.name] ?? '' : record[field.name] ?? '',
+                field.type === 'image' ? { path: record[field.name], file: null } : record[field.name] ?? '',
             ])
         );
         setValues(next);

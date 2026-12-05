@@ -22,18 +22,25 @@ const PERIODS = [
     ['custom', 'Custom range'],
 ];
 
-// Summary tiles. `upIsGood: false` colors a rise as bad (cancellations).
+// Summary tiles, keyed by the report's totals (and chart points, for those with a chart).
+// `upIsGood: false` colors a rise as bad (cancellations).
 const METRICS = [
-    { key: 'gross_sales', label: 'Total sales', money: true },
-    { key: 'net_sales', label: 'Net sales', money: true, hint: 'Products after coupon discounts, without delivery charges' },
+    { key: 'grossSales', label: 'Total sales', money: true },
+    { key: 'netSales', label: 'Net sales', money: true, hint: 'Products after coupon discounts, without delivery charges' },
     { key: 'orders', label: 'Orders' },
-    { key: 'average_order_value', label: 'Average order value', money: true, chart: false },
-    { key: 'items_sold', label: 'Items sold' },
+    { key: 'averageOrderValue', label: 'Average order value', money: true, chart: false },
+    { key: 'itemsSold', label: 'Items sold' },
     { key: 'shipping', label: 'Delivery charges', money: true, chart: false },
     { key: 'discounts', label: 'Coupon discounts', money: true, upIsGood: false },
-    { key: 'new_customers', label: 'New accounts', chart: false },
-    { key: 'cancelled_orders', label: 'Cancelled orders', upIsGood: false, chart: false },
+    { key: 'newCustomers', label: 'New accounts', chart: false },
+    { key: 'cancelledOrders', label: 'Cancelled orders', upIsGood: false, chart: false },
 ];
+
+// Money comes as text ("690.00"); the tiles and the chart do arithmetic on it.
+const amount = (value) => Number(value || 0);
+
+// A bad custom range is a 400 "Validation failed" naming start or end: show what to fix.
+const reportError = (error) => (error.details?.length ? error.details.map((problem) => problem.message).join(' ') : error.message);
 
 const rangeText = (range) => {
     if (range.start === range.end) return dayLabel(range.start, true);
@@ -88,7 +95,7 @@ function Overview() {
 
     const format = (item) => (item.money ? money : (value) => numberFormat(value));
     const compact = (item) => (item.money ? compactMoney : compactNumber);
-    const statuses = meta.order_statuses;
+    const statuses = meta.orderStatuses;
 
     return (
         <>
@@ -127,14 +134,14 @@ function Overview() {
                 </div>
             </div>
 
-            {error && <Notice type="error"><p>{error.message}</p></Notice>}
+            {error && <Notice type="error"><p>{reportError(error)}</p></Notice>}
             {!ready && <p className="description">Choose a start and an end date, then click Update.</p>}
             {ready && !data && !error && <Spinner label="Loading the report…" />}
 
             {data && (
                 <div className={loading ? 'is-loading wpa-report' : 'wpa-report'}>
                     <p className="wpa-report-range">
-                        <strong>{rangeText(data.range)}</strong> compared with {rangeText(data.previous_range)}. Sales leave out cancelled orders.
+                        <strong>{rangeText(data.range)}</strong> compared with {rangeText(data.previousRange)}. Sales leave out cancelled orders.
                     </p>
 
                     <div className="wpa-stat-grid" role="group" aria-label="Summary">
@@ -142,8 +149,8 @@ function Overview() {
                             <StatTile
                                 key={item.key}
                                 label={item.label}
-                                value={data.totals[item.key]}
-                                previous={data.previous_totals[item.key]}
+                                value={amount(data.totals[item.key])}
+                                previous={amount(data.previousTotals[item.key])}
                                 format={format(item)}
                                 compact={compact(item)}
                                 upIsGood={item.upIsGood !== false}
@@ -165,15 +172,15 @@ function Overview() {
                                     key: 'current',
                                     label: rangeText(data.range),
                                     role: 'accent',
-                                    values: data.series.map((point) => point[metric.key]),
+                                    values: data.series.map((point) => amount(point[metric.key])),
                                     tooltipLabel: (index) => `${data.series[index] ? dayLabel(data.series[index].date, true) : ''}`,
                                 },
                                 {
                                     key: 'previous',
-                                    label: rangeText(data.previous_range),
+                                    label: rangeText(data.previousRange),
                                     role: 'context',
-                                    values: data.series.map((_, index) => data.previous_series[index]?.[metric.key] ?? 0),
-                                    tooltipLabel: (index) => (data.previous_series[index] ? dayLabel(data.previous_series[index].date, true) : 'No matching date'),
+                                    values: data.series.map((_, index) => amount(data.previousSeries[index]?.[metric.key])),
+                                    tooltipLabel: (index) => (data.previousSeries[index] ? dayLabel(data.previousSeries[index].date, true) : 'No matching date'),
                                 },
                             ]}
                             xLabel={(index) => dayLabel(data.series[index].date)}
@@ -199,9 +206,9 @@ function Overview() {
                             rows={data.leaderboards.categories}
                             empty="No sales in this period."
                             columns={[
-                                { label: 'Category', render: (row) => <Link href={`/admin/products?category=${row.category_id}`}>{row.title}</Link> },
-                                { label: 'Items sold', num: true, render: (row) => numberFormat(row.items_sold) },
-                                { label: 'Net sales', num: true, render: (row) => money(row.net_sales) },
+                                { label: 'Category', render: (row) => <Link href={`/admin/products?category=${row.categoryId}`}>{row.title}</Link> },
+                                { label: 'Items sold', num: true, render: (row) => numberFormat(row.itemsSold) },
+                                { label: 'Net sales', num: true, render: (row) => money(row.netSales) },
                             ]}
                         />
                     </div>
@@ -216,13 +223,13 @@ function Overview() {
                                     render: (row) => (
                                         <span className="wpa-flex">
                                             <Thumb path={row.image} size={28} />
-                                            {row.product_id ? <Link href={`/admin/products/edit?id=${row.product_id}`}>{row.title}</Link> : row.title}
+                                            {row.productId ? <Link href={`/admin/products/edit?id=${row.productId}`}>{row.title}</Link> : row.title}
                                         </span>
                                     ),
                                 },
-                                { label: 'Items sold', num: true, render: (row) => numberFormat(row.items_sold) },
+                                { label: 'Items sold', num: true, render: (row) => numberFormat(row.itemsSold) },
                                 { label: 'Orders', num: true, render: (row) => numberFormat(row.orders) },
-                                { label: 'Net sales', num: true, render: (row) => money(row.net_sales) },
+                                { label: 'Net sales', num: true, render: (row) => money(row.netSales) },
                             ]}
                         />
                         <Leaderboard
@@ -240,7 +247,7 @@ function Overview() {
                                     ),
                                 },
                                 { label: 'Orders', num: true, render: (row) => numberFormat(row.orders) },
-                                { label: 'Total spend', num: true, render: (row) => money(row.total_spent) },
+                                { label: 'Total spend', num: true, render: (row) => money(row.totalSpent) },
                             ]}
                         />
                     </div>
@@ -273,18 +280,18 @@ function StockReport() {
             ),
         },
         { key: 'sku', label: 'SKU', sortable: 'sku', render: (product) => product.sku || <span className="na">–</span> },
-        { key: 'category', label: 'Category', render: (product) => product.category.path },
+        { key: 'category', label: 'Category', render: (product) => product.category?.path || <span className="na">–</span> },
         {
             key: 'status',
             label: 'Status',
             render: (product) => (
-                <mark className={product.stock_status}>
-                    {product.stock_status === 'outofstock' ? 'Out of stock' : product.stock_status === 'lowstock' ? 'Low stock' : 'In stock'}
+                <mark className={product.stockStatus}>
+                    {product.stockStatus === 'outofstock' ? 'Out of stock' : product.stockStatus === 'lowstock' ? 'Low stock' : 'In stock'}
                 </mark>
             ),
         },
         { key: 'stock', label: 'Stock', sortable: 'stock', render: (product) => numberFormat(product.stock) },
-        { key: 'visibility', label: 'Visibility', render: (product) => (product.is_active ? 'Published' : 'Draft') },
+        { key: 'visibility', label: 'Visibility', render: (product) => (product.isActive ? 'Published' : 'Draft') },
     ];
     return (
         <ListScreen
@@ -293,8 +300,8 @@ function StockReport() {
             viewParam="stock"
             views={[
                 { key: '', label: 'All products', count: counts.all },
-                { key: 'out', label: 'Out of stock', count: counts.out_of_stock },
-                { key: 'low', label: 'Low stock', count: counts.low_stock },
+                { key: 'out', label: 'Out of stock', count: counts.outOfStock },
+                { key: 'low', label: 'Low stock', count: counts.lowStock },
                 { key: 'in', label: 'In stock' },
             ]}
             searchLabel="Search products"
@@ -304,7 +311,7 @@ function StockReport() {
         >
             <NavTabs current="stock" tabs={TABS} />
             <p className="description wpa-tab-intro">
-                Products with {meta.low_stock_threshold} or fewer left count as low stock. Change stock with Quick Edit on the{' '}
+                Products with {meta.lowStockThreshold} or fewer left count as low stock. Change stock with Quick Edit on the{' '}
                 <Link href="/admin/products">products screen</Link>, or in each product.
             </p>
         </ListScreen>

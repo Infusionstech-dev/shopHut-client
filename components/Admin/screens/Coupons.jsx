@@ -15,11 +15,12 @@ const CHECKOUT_NOTE =
 const STATUS_LABELS = { active: 'Active', expired: 'Expired', inactive: 'Inactive' };
 const TYPE_LABELS = { fixed_cart: 'Fixed cart discount', percent: 'Percentage discount' };
 
-// "৳100", "10%", plus free delivery.
+// "৳100", "10%", plus free delivery. The amount is money text ("10.00"), so it is read as a number.
 export const couponAmount = (coupon) => {
-    const off = coupon.discount_type === 'percent' ? `${coupon.amount}%` : money(coupon.amount);
-    if (!coupon.free_shipping) return off;
-    return coupon.amount > 0 ? `${off} + free delivery` : 'Free delivery';
+    const value = Number(coupon.amount);
+    const off = coupon.discountType === 'percent' ? `${value}%` : money(value);
+    if (!coupon.freeShipping) return off;
+    return value > 0 ? `${off} + free delivery` : 'Free delivery';
 };
 
 export const Coupons = () => {
@@ -54,10 +55,10 @@ export const Coupons = () => {
                 </strong>
             ),
         },
-        { key: 'type', label: 'Coupon type', render: (coupon) => TYPE_LABELS[coupon.discount_type] },
+        { key: 'type', label: 'Coupon type', render: (coupon) => TYPE_LABELS[coupon.discountType] },
         { key: 'amount', label: 'Coupon amount', sortable: 'amount', firstOrder: 'desc', render: (coupon) => couponAmount(coupon) },
         { key: 'description', label: 'Description', render: (coupon) => coupon.title },
-        { key: 'min_spend', label: 'Minimum spend', sortable: 'min_spend', render: (coupon) => (coupon.min_spend ? money(coupon.min_spend) : <span className="na">–</span>) },
+        { key: 'min_spend', label: 'Minimum spend', sortable: 'min_spend', render: (coupon) => (Number(coupon.minSpend) > 0 ? money(coupon.minSpend) : <span className="na">–</span>) },
         {
             key: 'usage',
             label: 'Usage / Limit',
@@ -65,11 +66,11 @@ export const Coupons = () => {
             firstOrder: 'desc',
             render: (coupon) => (
                 <>
-                    {coupon.usage_count > 0 ? <Link href={`/admin/orders?s=${coupon.code}`}>{coupon.usage_count}</Link> : 0} / {coupon.usage_limit ?? '∞'}
+                    {coupon.usageCount > 0 ? <Link href={`/admin/orders?s=${coupon.code}`}>{coupon.usageCount}</Link> : 0} / {coupon.usageLimit ?? '∞'}
                 </>
             ),
         },
-        { key: 'expiry', label: 'Expiry date', sortable: 'expiry', render: (coupon) => longDate(`${coupon.valid_until}T12:00:00`) },
+        { key: 'expiry', label: 'Expiry date', sortable: 'expiry', render: (coupon) => longDate(`${coupon.validUntil}T12:00:00`) },
         { key: 'status', label: 'Status', render: (coupon) => <mark className={`coupon-status status-${coupon.status}`}>{STATUS_LABELS[coupon.status]}</mark> },
     ];
 
@@ -119,14 +120,15 @@ export const CouponEdit = ({ isNew = false }) => {
     const id = isNew ? null : query.id;
     const { can } = useAdmin();
     const { data: coupon, error: loadError } = useFetch(() => (id ? api.get(`coupons/${id}`) : Promise.resolve(null)), [id]);
+    // The form uses the API's field names, so it is sent as it is (after the conversions in save).
     const blank = {
-        code: '', title: '', discount_type: 'fixed_cart', amount: '', free_shipping: false, min_spend: 0,
-        usage_limit: '', usage_limit_per_customer: '', valid_until: '', is_active: true,
+        code: '', title: '', discountType: 'fixed_cart', amount: '', freeShipping: false, minSpend: 0,
+        usageLimit: '', usageLimitPerCustomer: '', validUntil: '', isActive: true,
     };
     const fromCoupon = (coupon) => ({
-        code: coupon.code, title: coupon.title, discount_type: coupon.discount_type, amount: coupon.amount,
-        free_shipping: coupon.free_shipping, min_spend: coupon.min_spend, usage_limit: coupon.usage_limit ?? '',
-        usage_limit_per_customer: coupon.usage_limit_per_customer ?? '', valid_until: coupon.valid_until, is_active: coupon.is_active,
+        code: coupon.code, title: coupon.title, discountType: coupon.discountType, amount: coupon.amount,
+        freeShipping: coupon.freeShipping, minSpend: coupon.minSpend, usageLimit: coupon.usageLimit ?? '',
+        usageLimitPerCustomer: coupon.usageLimitPerCustomer ?? '', validUntil: coupon.validUntil, isActive: coupon.isActive,
     });
     const [form, setForm] = useState(isNew ? blank : null);
     const [initial, setInitial] = useState(isNew ? JSON.stringify(blank) : null);
@@ -157,12 +159,13 @@ export const CouponEdit = ({ isNew = false }) => {
         setBusy(true);
         setError(null);
         const limit = (value) => (value === '' || value === null ? null : Number(value));
+        // Amounts go as typed: the API takes money as text, which keeps the paisa exact.
         const data = {
             ...form,
-            amount: form.amount === '' ? (form.free_shipping ? 0 : null) : Number(form.amount),
-            min_spend: Number(form.min_spend) || 0,
-            usage_limit: limit(form.usage_limit),
-            usage_limit_per_customer: limit(form.usage_limit_per_customer),
+            amount: form.amount === '' ? (form.freeShipping ? '0' : null) : form.amount,
+            minSpend: form.minSpend === '' || form.minSpend === null ? '0' : form.minSpend,
+            usageLimit: limit(form.usageLimit),
+            usageLimitPerCustomer: limit(form.usageLimitPerCustomer),
         };
         try {
             const body = isNew ? await api.post('coupons', data) : await api.patch(`coupons/${id}`, data);
@@ -228,7 +231,7 @@ export const CouponEdit = ({ isNew = false }) => {
                                     <div id="misc-publishing-actions">
                                         <div className="misc-pub-section">
                                             <label htmlFor="coupon-status">Status:</label>{' '}
-                                            <select id="coupon-status" value={String(form.is_active)} onChange={(event) => setForm({ ...form, is_active: event.target.value === 'true' })}>
+                                            <select id="coupon-status" value={String(form.isActive)} onChange={(event) => setForm({ ...form, isActive: event.target.value === 'true' })}>
                                                 <option value="true">Active</option>
                                                 <option value="false">Inactive</option>
                                             </select>
@@ -241,8 +244,8 @@ export const CouponEdit = ({ isNew = false }) => {
                                         {coupon && (
                                             <div className="misc-pub-section">
                                                 Used in{' '}
-                                                {coupon.usage_count > 0 ? (
-                                                    <Link href={`/admin/orders?s=${coupon.code}`}>{coupon.usage_count} order{coupon.usage_count === 1 ? '' : 's'}</Link>
+                                                {coupon.usageCount > 0 ? (
+                                                    <Link href={`/admin/orders?s=${coupon.code}`}>{coupon.usageCount} order{coupon.usageCount === 1 ? '' : 's'}</Link>
                                                 ) : (
                                                     'no orders yet'
                                                 )}
@@ -283,16 +286,16 @@ export const CouponEdit = ({ isNew = false }) => {
                                         <div className="panel woocommerce_options_panel">
                                             <p className="form-field">
                                                 <label htmlFor="discount_type">Discount type</label>
-                                                <select id="discount_type" value={form.discount_type} onChange={set('discount_type')}>
+                                                <select id="discount_type" value={form.discountType} onChange={set('discountType')}>
                                                     <option value="fixed_cart">Fixed cart discount</option>
                                                     <option value="percent">Percentage discount</option>
                                                 </select>
                                             </p>
                                             <p className="form-field">
-                                                <label htmlFor="coupon_amount">Coupon amount {form.discount_type === 'percent' ? '(%)' : '(৳)'}</label>
-                                                <input type="number" id="coupon_amount" className="short" min="0" max={form.discount_type === 'percent' ? 100 : undefined} step="0.01" value={form.amount} onChange={set('amount')} />
+                                                <label htmlFor="coupon_amount">Coupon amount {form.discountType === 'percent' ? '(%)' : '(৳)'}</label>
+                                                <input type="number" id="coupon_amount" className="short" min="0" max={form.discountType === 'percent' ? 100 : undefined} step="0.01" value={form.amount} onChange={set('amount')} />
                                                 <span className="description">
-                                                    {form.discount_type === 'percent'
+                                                    {form.discountType === 'percent'
                                                         ? 'Percentage taken off the products in the order.'
                                                         : 'Taka taken off the products in the order (never more than they cost).'}
                                                 </span>
@@ -300,14 +303,14 @@ export const CouponEdit = ({ isNew = false }) => {
                                             </p>
                                             <p className="form-field form-field-checkbox">
                                                 <label htmlFor="free_shipping">Allow free shipping</label>
-                                                <input type="checkbox" id="free_shipping" checked={form.free_shipping} onChange={(event) => setForm({ ...form, free_shipping: event.target.checked })} />
+                                                <input type="checkbox" id="free_shipping" checked={form.freeShipping} onChange={(event) => setForm({ ...form, freeShipping: event.target.checked })} />
                                                 <span className="description">The order’s delivery charge is waived. Use an amount of 0 for a free-delivery-only coupon.</span>
                                             </p>
                                             <p className="form-field">
                                                 <label htmlFor="expiry_date">Coupon expiry date</label>
-                                                <input type="date" id="expiry_date" className="short" min={isNew ? todayISO() : undefined} value={form.valid_until} onChange={set('valid_until')} />
+                                                <input type="date" id="expiry_date" className="short" min={isNew ? todayISO() : undefined} value={form.validUntil} onChange={set('validUntil')} />
                                                 <span className="description">The last day the coupon can be used.</span>
-                                                <FieldError error={error} field="valid_until" />
+                                                <FieldError error={error} field="validUntil" />
                                             </p>
                                         </div>
                                     )}
@@ -315,15 +318,15 @@ export const CouponEdit = ({ isNew = false }) => {
                                         <div className="panel woocommerce_options_panel">
                                             <p className="form-field">
                                                 <label htmlFor="usage_limit">Usage limit per coupon</label>
-                                                <input type="number" id="usage_limit" className="short" min="1" step="1" placeholder="Unlimited usage" value={form.usage_limit} onChange={set('usage_limit')} />
+                                                <input type="number" id="usage_limit" className="short" min="1" step="1" placeholder="Unlimited usage" value={form.usageLimit} onChange={set('usageLimit')} />
                                                 <span className="description">How many orders can use this coupon in all. Cancelled orders give their use back.</span>
-                                                <FieldError error={error} field="usage_limit" />
+                                                <FieldError error={error} field="usageLimit" />
                                             </p>
                                             <p className="form-field">
                                                 <label htmlFor="usage_limit_per_customer">Usage limit per customer</label>
-                                                <input type="number" id="usage_limit_per_customer" className="short" min="1" step="1" placeholder="Unlimited usage" value={form.usage_limit_per_customer} onChange={set('usage_limit_per_customer')} />
+                                                <input type="number" id="usage_limit_per_customer" className="short" min="1" step="1" placeholder="Unlimited usage" value={form.usageLimitPerCustomer} onChange={set('usageLimitPerCustomer')} />
                                                 <span className="description">How many orders one customer (phone number) can use it for. Use 1 for one-time offers.</span>
-                                                <FieldError error={error} field="usage_limit_per_customer" />
+                                                <FieldError error={error} field="usageLimitPerCustomer" />
                                             </p>
                                         </div>
                                     )}
@@ -331,9 +334,9 @@ export const CouponEdit = ({ isNew = false }) => {
                                         <div className="panel woocommerce_options_panel">
                                             <p className="form-field">
                                                 <label htmlFor="minimum_amount">Minimum spend (৳)</label>
-                                                <input type="number" id="minimum_amount" className="short" min="0" step="0.01" placeholder="No minimum" value={form.min_spend} onChange={set('min_spend')} />
+                                                <input type="number" id="minimum_amount" className="short" min="0" step="0.01" placeholder="No minimum" value={form.minSpend} onChange={set('minSpend')} />
                                                 <span className="description">The smallest order total the coupon is meant for.</span>
-                                                <FieldError error={error} field="min_spend" />
+                                                <FieldError error={error} field="minSpend" />
                                             </p>
                                         </div>
                                     )}
