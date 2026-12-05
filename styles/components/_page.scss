@@ -119,6 +119,13 @@
             font-size: 1.7rem;
             line-height: 25px;
             color: #333;
+
+            // Links inside an answer must look like links. styles/base/_base.scss strips every link's
+            // underline with !important, so this has to say !important too.
+            a{
+                color: inherit !important;
+                text-decoration: underline !important;
+            }
         }
     }
 }
