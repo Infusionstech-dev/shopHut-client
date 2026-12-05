@@ -165,12 +165,12 @@ The header, footer and store logos come from the backend (in the admin panel: Ap
 Identity and Products > Stores).
 
 The copyright line comes from the "Copyright text" setting (Settings > General, currently
-"Infusions Tech"). It's shown in the footer (`components/common/Footer.jsx`) and on the login,
+"Shobhaat"). It's shown in the footer (`components/common/Footer.jsx`) and on the login,
 register and forgot password pages (`components/Auth/`). The year (2026) is written in those four
 files.
 
-The shop's name, "Infusions Tech", is `NAME` in `constant/apiEndpoint.js`. Page titles and link
-previews (`app/layout.js`), the search box, "Welcome to Infusions Tech" on the account pages, the
+The shop's name, "Shobhaat", is `NAME` in `constant/apiEndpoint.js`. Page titles and link
+previews (`app/layout.js`), the search box, "Welcome to Shobhaat" on the account pages, the
 information pages under `app/page/` and the order QR code use it. The admin panel and the emails to
 customers use the Site Title from Settings > General instead.
 

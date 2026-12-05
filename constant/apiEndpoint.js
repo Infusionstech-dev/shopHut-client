@@ -8,4 +8,4 @@ export const MEDIA_BASE = withSlash(process.env.NEXT_PUBLIC_MEDIA_URL || "http:/
 export const FRONTEND_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:5177").replace(/\/+$/, "");
 export const URL_NAME = FRONTEND_URL.replace(/^https?:\/\/(www\.)?/, "");
 // The shop's name in page titles, link previews and the shop's own text.
-export const NAME = "Infusions Tech";
+export const NAME = "Shobhaat";
