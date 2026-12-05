@@ -24,6 +24,11 @@ export function calculateDiscount(sellingPrice, offeredPrice) {
     return Math.round(((sellingPrice - offeredPrice) / sellingPrice) * 100);
 }
 
+// Whether the offered price is below the regular one. The API sends offered = selling ("2200.00"
+// twice) for a product without a sale price; then there is nothing to cross out and no "0%".
+export const hasDiscount = (sellingPrice, offeredPrice) =>
+    Number(offeredPrice) > 0 && Number(offeredPrice) < Number(sellingPrice);
+
 
 export const formatDate = (dateString) => {
     const date = new Date(dateString);

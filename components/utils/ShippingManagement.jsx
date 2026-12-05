@@ -3,7 +3,7 @@
 import { Button, Checkbox, Col, Form, Input, message, Modal, Radio, Row, Select, Space, Spin } from 'antd';
 import React, { useEffect, useState } from 'react';
 import NoProduct from '../common/NoProduct';
-import { calculateDiscount, roundMoney } from '@/utils/helper';
+import { calculateDiscount, hasDiscount, roundMoney } from '@/utils/helper';
 import { API_URL, MEDIA_BASE } from '@/constant/apiEndpoint';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -357,7 +357,7 @@ const ShippingManagement = () => {
                                                                                 {itm?.options ? <span className='cart-item-options'>{itm.options}</span> : null}
                                                                                 <Space className='cart-item-price-container2'>
                                                                                     <span className='amount-span'>৳{itm?.flashProduct?.offered}</span>
-                                                                                    <span className='discount-span'>{calculateDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered)}% Offer</span>
+                                                                                    {hasDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered) && <span className='discount-span'>{calculateDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered)}% Offer</span>}
                                                                                 </Space>
                                                                                 <Space className='cart-item-action-container'>
                                                                                     <Radio.Group defaultValue={1}>

@@ -4,7 +4,7 @@ import { useAppContext } from '@/context/AppContext';
 import { Button, Checkbox, Col, Form, Input, message, Radio, Row, Space, Spin } from 'antd';
 import React, { useEffect, useState } from 'react';
 import NoProduct from '../common/NoProduct';
-import { calculateDiscount, roundMoney } from '@/utils/helper';
+import { calculateDiscount, hasDiscount, roundMoney } from '@/utils/helper';
 import { API_URL, MEDIA_BASE } from '@/constant/apiEndpoint';
 import { CheckCircleFilled, PhoneOutlined, UserOutlined, WhatsAppOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
@@ -224,7 +224,7 @@ const EasyCheckout = () => {
                                                         {line?.options ? <span className='cart-item-options'>{line.options}</span> : null}
                                                         <Space className='cart-item-price-container3'>
                                                             <span className='amount-span'>৳{flashProduct[flashProduct?.length - 1]?.flashProduct?.offered}</span>
-                                                            <span className='discount-span'>{calculateDiscount(flashProduct[flashProduct?.length - 1]?.flashProduct?.selling, flashProduct[flashProduct?.length - 1]?.flashProduct?.offered)}% Offer</span>
+                                                            {hasDiscount(flashProduct[flashProduct?.length - 1]?.flashProduct?.selling, flashProduct[flashProduct?.length - 1]?.flashProduct?.offered) && <span className='discount-span'>{calculateDiscount(flashProduct[flashProduct?.length - 1]?.flashProduct?.selling, flashProduct[flashProduct?.length - 1]?.flashProduct?.offered)}% Offer</span>}
                                                         </Space>
                                                     </Space>
                                                     <Space direction='vertical' size={0} className='cart-item-calculate'>

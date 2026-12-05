@@ -8,7 +8,7 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { Rating } from 'react-simple-star-rating';
 import Slider from 'react-slick';
-import { DELIVERY_DAYS, formatDate, numberFormat } from '@/utils/helper';
+import { DELIVERY_DAYS, formatDate, hasDiscount, numberFormat } from '@/utils/helper';
 import SuggestedProducts from '../Home/SuggestedProducts';
 import { useAppContext } from '@/context/AppContext';
 import axios from 'axios';
@@ -470,7 +470,7 @@ const ProductItemDetails = ({ productDetails, suggestionProducts }) => {
                     <div>
                         <div className='price'>
                             <span>৳{numberFormat(productDetailsData?.offered)}</span>
-                            <strike>৳{numberFormat(productDetailsData?.selling)}</strike>
+                            {hasDiscount(productDetailsData?.selling, productDetailsData?.offered) && <strike>৳{numberFormat(productDetailsData?.selling)}</strike>}
                         </div>
                         <p>+ ৳{shippingFee} Shipping Fee</p>
                         <div className='details' style={{ cursor: 'pointer' }}>

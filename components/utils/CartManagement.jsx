@@ -4,7 +4,7 @@ import { useAppContext } from '@/context/AppContext';
 import { Button, Checkbox, Col, Form, message, Popconfirm, Radio, Row, Space, Spin } from 'antd';
 import React, { useEffect, useState } from 'react';
 import NoProduct from '../common/NoProduct';
-import { calculateDiscount, roundMoney } from '@/utils/helper';
+import { calculateDiscount, hasDiscount, roundMoney } from '@/utils/helper';
 import { API_URL, MEDIA_BASE } from '@/constant/apiEndpoint';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -215,9 +215,9 @@ const CartManagement = () => {
                                                                         <p>{itm?.flashProduct?.title}</p>
                                                                         {itm?.options ? <span className='cart-item-options'>{itm.options}</span> : null}
                                                                         <Space className='cart-item-price-container4'>
-                                                                            <strike>৳{itm?.flashProduct?.selling}</strike>
+                                                                            {hasDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered) && <strike>৳{itm?.flashProduct?.selling}</strike>}
                                                                             <span className='offered-price'>৳{itm?.flashProduct?.offered}</span>
-                                                                            <span className='discount-amount'>{calculateDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered)}% Offer</span>
+                                                                            {hasDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered) && <span className='discount-amount'>{calculateDiscount(itm?.flashProduct?.selling, itm?.flashProduct?.offered)}% Offer</span>}
                                                                         </Space>
                                                                         <Space className='cart-item-action-container'>
                                                                             <Radio.Group>

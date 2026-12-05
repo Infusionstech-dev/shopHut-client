@@ -2,7 +2,7 @@
 
 import { API_URL, MEDIA_BASE } from '@/constant/apiEndpoint';
 import { useAppContext } from '@/context/AppContext';
-import { calculateDiscount } from '@/utils/helper';
+import { calculateDiscount, hasDiscount } from '@/utils/helper';
 import { CloseOutlined, SyncOutlined } from '@ant-design/icons';
 import { message, Spin } from 'antd';
 import axios from 'axios';
@@ -75,9 +75,9 @@ const ProductCard = ({ data, isBorder = false, isBlackBg = false, isCompared = f
                         <span style={{ whiteSpace: 'nowrap' }}>{data?.rating} Reviews</span>
                     </div>
                     <div>
-                        <strike className='strike'>৳{data?.selling}</strike>
+                        {hasDiscount(data?.selling, data?.offered) && <strike className='strike'>৳{data?.selling}</strike>}
                         <span className='product-price'>৳{data?.offered}</span>
-                        <span>{calculateDiscount(data?.selling, data?.offered)}%</span>
+                        {hasDiscount(data?.selling, data?.offered) && <span>{calculateDiscount(data?.selling, data?.offered)}%</span>}
                     </div>
                 </div>
                 {
@@ -121,9 +121,9 @@ const ProductCard = ({ data, isBorder = false, isBlackBg = false, isCompared = f
                         <span style={{ whiteSpace: 'nowrap' }}>{data?.rating} Reviews</span>
                     </div>
                     <div>
-                        <strike className='strike'>৳{data?.selling}</strike>
+                        {hasDiscount(data?.selling, data?.offered) && <strike className='strike'>৳{data?.selling}</strike>}
                         <span className='product-price'>৳{data?.offered}</span>
-                        <span>{calculateDiscount(data?.selling, data?.offered)}%</span>
+                        {hasDiscount(data?.selling, data?.offered) && <span>{calculateDiscount(data?.selling, data?.offered)}%</span>}
                     </div>
                 </div>
                 {

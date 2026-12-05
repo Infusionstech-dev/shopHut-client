@@ -6,7 +6,7 @@ import axios from 'axios';
 import { API_URL, MEDIA_BASE, NAME } from '@/constant/apiEndpoint';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { calculateDiscount } from '@/utils/helper';
+import { calculateDiscount, hasDiscount } from '@/utils/helper';
 
 const SearchAutocomplete = () => {
     const router = useRouter();
@@ -140,9 +140,9 @@ const SearchAutocomplete = () => {
                                                         >{itm?.title}</h5>
 
                                                         <div>
-                                                            <strike className='strike'>৳{itm?.selling}</strike>
+                                                            {hasDiscount(itm?.selling, itm?.offered) && <strike className='strike'>৳{itm?.selling}</strike>}
                                                             <span className='product-price'>৳{itm?.offered}</span>
-                                                            <span className='product-custom-badge'>{calculateDiscount(itm?.selling, itm?.offered)}%</span>
+                                                            {hasDiscount(itm?.selling, itm?.offered) && <span className='product-custom-badge'>{calculateDiscount(itm?.selling, itm?.offered)}%</span>}
                                                         </div>
                                                     </div>
                                                 </div>
