@@ -10,7 +10,8 @@ import { useAdmin, useDocumentTitle, useFetch, useQueryState, useUnsavedChanges 
 import { ListScreen, useListScreen } from '../ui/ListTable';
 import { AccessMessage, FieldError, Notice, NoticeArea, Spinner, useNotice } from '../ui/core';
 
-const ROLE_LABELS = { administrator: 'Administrator', shop_manager: 'Shop manager', customer: 'Customer' };
+// v2's four roles (docs/ROLES.md). Only an owner may change staff accounts or give a staff role.
+const ROLE_LABELS = { owner: 'Owner', manager: 'Manager', staff: 'Staff', customer: 'Customer' };
 
 function Avatar({ name, size = 32 }) {
     return (
@@ -39,8 +40,9 @@ export const Users = () => {
         }
     };
 
-    // Shop managers cannot change staff accounts (the API refuses it too).
-    const mayEdit = (user) => canChange && (me.is_superuser || user.role === 'customer') && user.id !== me.id;
+    // Only an owner changes staff accounts (the API refuses it too).
+    const isOwner = me.role === 'owner';
+    const mayEdit = (user) => canChange && (isOwner || user.role === 'customer') && user.id !== me.id;
 
     const columns = [
         {
@@ -59,7 +61,7 @@ export const Users = () => {
                         ) : (
                             user.email
                         )}
-                        {!user.is_active && <span className="post-state"> — Blocked</span>}
+                        {!user.isActive && <span className="post-state"> — Blocked</span>}
                     </strong>
                 </span>
             ),
@@ -72,13 +74,13 @@ export const Users = () => {
             sortable: 'orders',
             firstOrder: 'desc',
             width: 90,
-            render: (user) => (user.order_count ? <Link href={`/admin/orders?customer=${user.id}`}>{numberFormat(user.order_count)}</Link> : '0'),
+            render: (user) => (user.orderCount ? <Link href={`/admin/orders?customer=${user.id}`}>{numberFormat(user.orderCount)}</Link> : '0'),
         },
-        { key: 'spent', label: 'Total spend', sortable: 'spent', firstOrder: 'desc', render: (user) => money(user.total_spent) },
-        { key: 'registered', label: 'Registered', sortable: 'registered', firstOrder: 'desc', render: (user) => listDate(user.date_joined) },
+        { key: 'spent', label: 'Total spend', sortable: 'spent', firstOrder: 'desc', render: (user) => money(user.totalSpent) },
+        { key: 'registered', label: 'Registered', sortable: 'registered', firstOrder: 'desc', render: (user) => listDate(user.createdAt) },
     ];
 
-    const roleOptions = (me.is_superuser ? ['customer', 'shop_manager', 'administrator'] : ['customer']).map((role) => ({
+    const roleOptions = (isOwner ? ['customer', 'staff', 'manager', 'owner'] : ['customer']).map((role) => ({
         value: `role_${role}`,
         label: `Change role to ${ROLE_LABELS[role].toLowerCase()}`,
     }));
@@ -91,8 +93,9 @@ export const Users = () => {
             viewParam="role"
             views={[
                 { key: '', label: 'All', count: counts.all },
-                { key: 'administrator', label: 'Administrator', count: counts.administrator },
-                { key: 'shop_manager', label: 'Shop manager', count: counts.shop_manager },
+                { key: 'owner', label: 'Owner', count: counts.owner },
+                { key: 'manager', label: 'Manager', count: counts.manager },
+                { key: 'staff', label: 'Staff', count: counts.staff },
                 { key: 'customer', label: 'Customer', count: counts.customer },
             ]}
             searchLabel="Search Users"
@@ -104,12 +107,12 @@ export const Users = () => {
             columns={columns}
             emptyMessage="No users found."
             tableProps={{
-                rowClassName: (user) => (user.is_active ? '' : 'status-draft'),
+                rowClassName: (user) => (user.isActive ? '' : 'status-draft'),
                 rowActions: (user) => [
                     user.id === me.id && { label: 'Profile', href: '/admin/profile', className: 'edit' },
                     mayEdit(user) && { label: 'Edit', href: `/admin/users/edit?id=${user.id}`, className: 'edit' },
-                    canDelete && user.id !== me.id && (me.is_superuser || user.role === 'customer') && { label: 'Delete', onClick: () => remove(user), className: 'delete' },
-                    user.order_count > 0 && { label: 'View orders', href: `/admin/orders?customer=${user.id}`, className: 'view' },
+                    canDelete && user.id !== me.id && (isOwner || user.role === 'customer') && { label: 'Delete', onClick: () => remove(user), className: 'delete' },
+                    user.orderCount > 0 && { label: 'View orders', href: `/admin/orders?customer=${user.id}`, className: 'view' },
                 ],
             }}
         />
@@ -174,7 +177,7 @@ function PasswordField({ value, onChange, open, setOpen, label = 'Set New Passwo
                 Cancel
             </button>
             <FieldError error={error} field="password" />
-            <FieldError error={error} field="new_password" />
+            <FieldError error={error} field="newPassword" />
             <p className="description">At least 8 characters, not too common, and not all numbers.</p>
         </div>
     );
@@ -192,7 +195,7 @@ export const UserEdit = ({ mode }) => {
         () => (isProfile ? api.get('profile') : id ? api.get(`users/${id}`) : Promise.resolve(null)),
         [mode, id]
     );
-    const blank = { email: '', name: '', role: 'customer', is_active: true };
+    const blank = { email: '', name: '', role: 'customer', isActive: true };
     const [form, setForm] = useState(isNew ? blank : null);
     const [initial, setInitial] = useState(isNew ? JSON.stringify(blank) : null);
     const [password, setPassword] = useState('');
@@ -209,7 +212,7 @@ export const UserEdit = ({ mode }) => {
 
     useEffect(() => {
         if (account) {
-            const next = { email: account.email, name: account.name || '', role: account.role, is_active: account.is_active ?? true };
+            const next = { email: account.email, name: account.name || '', role: account.role, isActive: account.isActive ?? true };
             setForm(next);
             setInitial(JSON.stringify(next));
         }
@@ -228,7 +231,8 @@ export const UserEdit = ({ mode }) => {
     if (!form) return <div className="wrap"><h1>{isProfile ? 'Profile' : 'Edit User'}</h1><Spinner /></div>;
 
     const set = (field) => (event) => setForm({ ...form, [field]: event.target.type === 'checkbox' ? event.target.checked : event.target.value });
-    const canSetRole = !isProfile && me.is_superuser;
+    // Only an owner gives roles; a manager's accounts stay customers.
+    const canSetRole = !isProfile && me.role === 'owner';
     const emailChanged = isProfile && form.email !== account.email;
 
     const submit = async (event) => {
@@ -240,8 +244,8 @@ export const UserEdit = ({ mode }) => {
                 const body = await api.patch('profile', {
                     name: form.name,
                     email: form.email,
-                    ...(passwordOpen && password ? { new_password: password } : {}),
-                    ...(currentPassword ? { current_password: currentPassword } : {}),
+                    ...(passwordOpen && password ? { newPassword: password } : {}),
+                    ...(currentPassword ? { currentPassword } : {}),
                 });
                 setData(body.data);
                 setPassword('');
@@ -250,7 +254,7 @@ export const UserEdit = ({ mode }) => {
                 refreshUser();
                 notify('success', 'Profile updated.');
             } else {
-                const data = { email: form.email, name: form.name, is_active: form.is_active, ...(canSetRole ? { role: form.role } : {}) };
+                const data = { email: form.email, name: form.name, isActive: form.isActive, ...(canSetRole ? { role: form.role } : {}) };
                 if (passwordOpen && password) data.password = password;
                 if (isNew) {
                     const body = await api.post('users', data);
@@ -276,7 +280,7 @@ export const UserEdit = ({ mode }) => {
         try {
             const body = isProfile ? await api.post('profile/logout-others') : await api.post(`users/${id}/logout-everywhere`);
             notify('success', body.message);
-            if (isProfile) setData({ ...account, other_sessions: 0 });
+            if (isProfile) setData({ ...account, otherSessions: 0 });
         } catch (failure) {
             notify('error', failure.message);
         }
@@ -323,7 +327,8 @@ export const UserEdit = ({ mode }) => {
                             <td>
                                 <PasswordField value={password} onChange={setPassword} open={passwordOpen} setOpen={setPasswordOpen} error={error} />
                                 {!isNew && !isProfile && passwordOpen && <p className="description">Saving signs the user out on every device.</p>}
-                                {isNew && <FieldError error={error} field="password" />}
+                                {/* PasswordField shows the error while it is open. */}
+                                {isNew && !passwordOpen && <FieldError error={error} field="password" />}
                             </td>
                         </tr>
                         {isProfile && (passwordOpen || emailChanged) && (
@@ -331,7 +336,7 @@ export const UserEdit = ({ mode }) => {
                                 <th><label htmlFor="current_pass">Current Password</label></th>
                                 <td>
                                     <input type="password" id="current_pass" className="regular-text" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
-                                    <FieldError error={error} field="current_password" />
+                                    <FieldError error={error} field="currentPassword" />
                                     <p className="description">Needed to change your email or password.</p>
                                 </td>
                             </tr>
@@ -345,8 +350,8 @@ export const UserEdit = ({ mode }) => {
                                     </button>
                                     <p className="description">
                                         {isProfile
-                                            ? account.other_sessions
-                                                ? `You are signed in on ${account.other_sessions} other device(s). This signs them out; this session stays.`
+                                            ? account.otherSessions
+                                                ? `You are signed in on ${account.otherSessions} other device(s). This signs them out; this session stays.`
                                                 : 'You are only signed in here.'
                                             : 'Sign this account out of the shop and the admin on every device.'}
                                     </p>
@@ -361,8 +366,8 @@ export const UserEdit = ({ mode }) => {
                                         {meta.roles.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
                                     </select>
                                     <p className="description">
-                                        Administrators can do everything. Shop managers run the store (products, orders, content and customers) but
-                                        cannot change staff accounts. Customers cannot open the admin.
+                                        Owners can do everything. Managers run the store (products, orders, content and customer accounts) but
+                                        cannot change staff accounts. Staff handle orders and messages. Customers cannot open the admin.
                                     </p>
                                 </td>
                             </tr>
@@ -372,7 +377,7 @@ export const UserEdit = ({ mode }) => {
                                 <th>Account status</th>
                                 <td>
                                     <label htmlFor="is_active">
-                                        <input type="checkbox" id="is_active" checked={form.is_active} onChange={set('is_active')} /> Active — can sign in
+                                        <input type="checkbox" id="is_active" checked={form.isActive} onChange={set('isActive')} /> Active — can sign in
                                     </label>
                                     <p className="description">Untick to block the account without deleting it.</p>
                                 </td>
@@ -394,22 +399,23 @@ export const UserEdit = ({ mode }) => {
                             <tbody>
                                 <tr>
                                     <th>Registered</th>
-                                    <td>{dateTime(account.date_joined)}</td>
+                                    <td>{dateTime(account.createdAt)}</td>
                                 </tr>
                                 <tr>
-                                    <th>Last login</th>
-                                    <td>{account.last_login ? dateTime(account.last_login) : 'Never'}</td>
+                                    {/* v2 records admin sign-ins only, not the shop's. */}
+                                    <th>Last admin login</th>
+                                    <td>{account.lastLoginAt ? dateTime(account.lastLoginAt) : 'Never'}</td>
                                 </tr>
                                 {!isProfile && (
                                     <tr>
                                         <th>Orders</th>
                                         <td>
-                                            {account.order_count ? (
-                                                <Link href={`/admin/orders?customer=${account.id}`}>{numberFormat(account.order_count)} orders</Link>
+                                            {account.orderCount ? (
+                                                <Link href={`/admin/orders?customer=${account.id}`}>{numberFormat(account.orderCount)} orders</Link>
                                             ) : (
                                                 'No orders yet'
                                             )}
-                                            {account.order_count > 0 && <> · {money(account.total_spent)} spent (not counting cancelled orders)</>}
+                                            {account.orderCount > 0 && <> · {money(account.totalSpent)} spent (not counting cancelled orders)</>}
                                         </td>
                                     </tr>
                                 )}

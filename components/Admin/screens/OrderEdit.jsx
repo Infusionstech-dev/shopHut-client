@@ -39,23 +39,23 @@ function OrderNotes({ order, canChange, onChanged, notify }) {
 
     // The order's own beginning closes the timeline, as WooCommerce's first note does.
     // Orders made with Add order already start with a note saying so.
-    const notes = order.created_in_admin
+    const notes = order.createdInAdmin
         ? order.notes
         : [
               ...order.notes,
-              { id: 'placed', note: `Order placed on the storefront (${order.payment_method.toLowerCase()}).`, is_system: true, created_at: order.created_at },
+              { id: 'placed', note: `Order placed on the storefront (${order.paymentMethod.toLowerCase()}).`, isSystem: true, createdAt: order.createdAt },
           ];
 
     return (
         <>
             <ul className="order_notes">
                 {notes.map((note) => (
-                    <li key={note.id} className={note.is_system ? 'note system-note' : 'note'}>
+                    <li key={note.id} className={note.isSystem ? 'note system-note' : 'note'}>
                         <div className="note_content">
                             <p>{note.note}</p>
                         </div>
                         <p className="meta">
-                            <abbr className="exact-date" title={note.created_at}>{dateTime(note.created_at)}</abbr>
+                            <abbr className="exact-date" title={note.createdAt}>{dateTime(note.createdAt)}</abbr>
                             {note.author && <> by {note.author}</>}
                             {canChange && note.id !== 'placed' && (
                                 <>
@@ -98,11 +98,11 @@ const OrderEdit = () => {
     const [saveError, setSaveError] = useState(null);
     const [busy, setBusy] = useState(false);
 
-    useDocumentTitle(order ? `Edit Order #${order.order_number}` : 'Edit Order');
+    useDocumentTitle(order ? `Edit Order #${order.orderNumber}` : 'Edit Order');
 
     useEffect(() => {
         if (order) {
-            setForm({ status: order.status, payment_done: order.payment_done, customer_name: order.customer_name, phone: order.phone, address_1: order.address_1 });
+            setForm({ status: order.status, paymentDone: order.paymentDone, customerName: order.customerName, phone: order.phone, address1: order.address1 });
         }
     }, [order]);
 
@@ -138,13 +138,16 @@ const OrderEdit = () => {
         } catch (failure) {
             setSaveError(failure);
             notify('error', failure.message);
+            // A 409: the order was cancelled or changed by someone else since this page loaded.
+            // Load it again so the form shows what is saved now, as the message asks.
+            if (failure.status === 409) reload();
         } finally {
             setBusy(false);
         }
     };
 
     const remove = async () => {
-        if (!window.confirm(`You are about to permanently delete order #${order.order_number}. This cannot be undone.${order.cancelled ? '' : ' Its items will NOT be put back in stock: cancel it first to restock.'}`)) return;
+        if (!window.confirm(`You are about to permanently delete order #${order.orderNumber}. This cannot be undone.${order.cancelled ? '' : ' Its items will NOT be put back in stock: cancel it first to restock.'}`)) return;
         try {
             await api.delete(`orders/${order.id}`);
             router.push('/admin/orders');
@@ -154,7 +157,7 @@ const OrderEdit = () => {
     };
 
     const locked = order.cancelled || !canChange;
-    const history = order.customer_history;
+    const history = order.customerHistory;
 
     return (
         <div className="wrap">
@@ -168,9 +171,9 @@ const OrderEdit = () => {
             {order.cancelled && (
                 <Notice type="warning">
                     <p>
-                        <strong>This order was cancelled</strong> on {dateTime(order.cancelled_at)}
-                        {order.cancellation_title ? ` (${order.cancellation_title})` : ''}. Its items were put back in stock.
-                        {order.cancellation_message && <><br />Reason: “{order.cancellation_message}”</>}
+                        <strong>This order was cancelled</strong> on {dateTime(order.cancelledAt)}
+                        {order.cancellationTitle ? ` (${order.cancellationTitle})` : ''}. Its items were put back in stock.
+                        {order.cancellationMessage && <><br />Reason: “{order.cancellationMessage}”</>}
                     </p>
                 </Notice>
             )}
@@ -182,16 +185,16 @@ const OrderEdit = () => {
                             <div className="inside">
                                 <div className="panel-wrap woocommerce">
                                     <div id="order_data" className="panel woocommerce-order-data">
-                                        <h2 className="woocommerce-order-data__heading">Order #{order.order_number} details</h2>
+                                        <h2 className="woocommerce-order-data__heading">Order #{order.orderNumber} details</h2>
                                         <p className="woocommerce-order-data__meta order_number">
-                                            Payment via {order.payment_method}. {order.payment_done ? 'Paid.' : 'Not paid yet.'} Placed {dateTime(order.created_at)}.
+                                            Payment via {order.paymentMethod}. {order.paymentDone ? 'Paid.' : 'Not paid yet.'} Placed {dateTime(order.createdAt)}.
                                         </p>
                                         <div className="order_data_column_container">
                                             <div className="order_data_column">
                                                 <h3>General</h3>
                                                 <p className="form-field">
                                                     <label>Date created</label>
-                                                    <span className="readonly-value">{dateTime(order.created_at)}</span>
+                                                    <span className="readonly-value">{dateTime(order.createdAt)}</span>
                                                 </p>
                                                 <p className="form-field">
                                                     <label htmlFor="order_status">Status</label>
@@ -209,7 +212,7 @@ const OrderEdit = () => {
                                                 </p>
                                                 <p className="form-field form-field-checkbox">
                                                     <label htmlFor="order_paid">
-                                                        <input id="order_paid" type="checkbox" checked={form.payment_done} onChange={set('payment_done')} disabled={locked} /> Paid (cash received)
+                                                        <input id="order_paid" type="checkbox" checked={form.paymentDone} onChange={set('paymentDone')} disabled={locked} /> Paid (cash received)
                                                     </label>
                                                 </p>
                                                 <p className="form-field">
@@ -220,7 +223,7 @@ const OrderEdit = () => {
                                                         ) : (
                                                             'Guest'
                                                         )}
-                                                        {history.orders + history.cancelled_orders > 1 && (
+                                                        {history.orders + history.cancelledOrders > 1 && (
                                                             <> · <Link href={`/admin/orders?phone=${encodeURIComponent(order.phone)}`}>View other orders →</Link></>
                                                         )}
                                                     </span>
@@ -239,8 +242,8 @@ const OrderEdit = () => {
                                                     <div className="edit_address_fields">
                                                         <p className="form-field">
                                                             <label htmlFor="billing_name">Name</label>
-                                                            <input id="billing_name" type="text" value={form.customer_name} maxLength={120} onChange={set('customer_name')} />
-                                                            <FieldError error={saveError} field="customer_name" />
+                                                            <input id="billing_name" type="text" value={form.customerName} maxLength={120} onChange={set('customerName')} />
+                                                            <FieldError error={saveError} field="customerName" />
                                                         </p>
                                                         <p className="form-field">
                                                             <label htmlFor="billing_phone">Phone</label>
@@ -249,16 +252,16 @@ const OrderEdit = () => {
                                                         </p>
                                                         <p className="form-field">
                                                             <label htmlFor="billing_address">Address</label>
-                                                            <textarea id="billing_address" rows={3} value={form.address_1} maxLength={500} onChange={set('address_1')} />
-                                                            <FieldError error={saveError} field="address_1" />
+                                                            <textarea id="billing_address" rows={3} value={form.address1} maxLength={500} onChange={set('address1')} />
+                                                            <FieldError error={saveError} field="address1" />
                                                         </p>
                                                     </div>
                                                 ) : (
                                                     <div className="address">
                                                         <p>
-                                                            {form.customer_name}
+                                                            {form.customerName}
                                                             <br />
-                                                            {form.address_1}
+                                                            {form.address1}
                                                         </p>
                                                         <p>
                                                             <strong>Phone:</strong> <a href={`tel:${form.phone}`}>{form.phone}</a>
@@ -274,8 +277,8 @@ const OrderEdit = () => {
                                             <div className="order_data_column">
                                                 <h3>Shipping</h3>
                                                 <div className="address">
-                                                    <p>{order.shipping_title}</p>
-                                                    <p><strong>Delivery charge:</strong> {money(order.shipping_charge)}</p>
+                                                    <p>{order.shippingTitle}</p>
+                                                    <p><strong>Delivery charge:</strong> {money(order.shippingCharge)}</p>
                                                     <p className="description">The delivery area is part of the order’s price and cannot be changed after checkout.</p>
                                                 </div>
                                             </div>
@@ -299,12 +302,12 @@ const OrderEdit = () => {
                                     <tbody>
                                         {order.items.map((item) => (
                                             <tr key={item.id}>
-                                                <td className="thumb"><Thumb path={item.product_image} size={40} /></td>
+                                                <td className="thumb"><Thumb path={item.productImage} size={40} /></td>
                                                 <td className="name">
                                                     {item.product ? (
-                                                        <Link href={`/admin/products/edit?id=${item.product}`} className="wc-order-item-name">{item.product_title}</Link>
+                                                        <Link href={`/admin/products/edit?id=${item.product}`} className="wc-order-item-name">{item.productTitle}</Link>
                                                     ) : (
-                                                        <span className="wc-order-item-name">{item.product_title}</span>
+                                                        <span className="wc-order-item-name">{item.productTitle}</span>
                                                     )}
                                                     {item.options && <div className="wc-order-item-options">{item.options}</div>}
                                                     <div className="wc-order-item-meta">
@@ -316,24 +319,25 @@ const OrderEdit = () => {
                                                         ) : (
                                                             <span>This product has since been deleted.</span>
                                                         )}
-                                                        {item.regular_price > item.unit_price && <span> · Regular price {money(item.regular_price)}</span>}
+                                                        {/* Money is text ("690.00"): compare it as numbers, not strings. */}
+                                                        {Number(item.regularPrice) > Number(item.unitPrice) && <span> · Regular price {money(item.regularPrice)}</span>}
                                                     </div>
                                                 </td>
-                                                <td className="item_cost num">{money(item.unit_price)}</td>
+                                                <td className="item_cost num">{money(item.unitPrice)}</td>
                                                 <td className="quantity num">× {item.quantity}</td>
-                                                <td className="line_cost num">{money(item.line_total)}</td>
+                                                <td className="line_cost num">{money(item.lineTotal)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
                             <div className="wc-order-data-row wc-order-totals-items">
-                                {order.coupon_code && (
+                                {order.couponCode && (
                                     <div className="wc-used-coupons">
                                         <ul className="wc_coupon_list">
                                             <li><strong>Coupon(s)</strong></li>
                                             <li className="code">
-                                                <Link href={`/admin/coupons?s=${order.coupon_code}`} title="Find this coupon">{order.coupon_code}</Link>
+                                                <Link href={`/admin/coupons?s=${order.couponCode}`} title="Find this coupon">{order.couponCode}</Link>
                                             </li>
                                         </ul>
                                     </div>
@@ -346,9 +350,9 @@ const OrderEdit = () => {
                                         </tr>
                                         <tr>
                                             <td className="label">Delivery:</td>
-                                            <td className="total">{money(order.shipping_charge)}</td>
+                                            <td className="total">{money(order.shippingCharge)}</td>
                                         </tr>
-                                        {order.discount > 0 && (
+                                        {Number(order.discount) > 0 && (
                                             <tr>
                                                 <td className="label">Coupon(s):</td>
                                                 <td className="total">−{money(order.discount)}</td>
@@ -364,7 +368,7 @@ const OrderEdit = () => {
                                 <table className="wc-order-totals paid">
                                     <tbody>
                                         <tr>
-                                            <td className={`label ${order.payment_done ? 'label-highlight' : ''}`}>{order.payment_done ? 'Paid:' : 'To collect on delivery:'}</td>
+                                            <td className={`label ${order.paymentDone ? 'label-highlight' : ''}`}>{order.paymentDone ? 'Paid:' : 'To collect on delivery:'}</td>
                                             <td className="total">{money(order.total)}</td>
                                         </tr>
                                     </tbody>
@@ -416,14 +420,14 @@ const OrderEdit = () => {
                                 <p>Orders with the phone number {order.phone}:</p>
                                 <dl>
                                     <dt>Total orders</dt>
-                                    <dd>{history.orders}{history.cancelled_orders ? ` (+${history.cancelled_orders} cancelled)` : ''}</dd>
+                                    <dd>{history.orders}{history.cancelledOrders ? ` (+${history.cancelledOrders} cancelled)` : ''}</dd>
                                     <dt>Total spent</dt>
-                                    <dd>{money(history.total_spent)}</dd>
+                                    <dd>{money(history.totalSpent)}</dd>
                                     <dt>Average order value</dt>
-                                    <dd>{history.orders ? money(Math.round((history.total_spent / history.orders) * 100) / 100) : '—'}</dd>
+                                    <dd>{history.orders ? money(Math.round((Number(history.totalSpent) / history.orders) * 100) / 100) : '—'}</dd>
                                 </dl>
-                                {history.orders + history.cancelled_orders > 1 && (
-                                    <p><Link href={`/admin/orders?phone=${encodeURIComponent(order.phone)}`}>{plural(history.orders + history.cancelled_orders, 'order')} by this customer →</Link></p>
+                                {history.orders + history.cancelledOrders > 1 && (
+                                    <p><Link href={`/admin/orders?phone=${encodeURIComponent(order.phone)}`}>{plural(history.orders + history.cancelledOrders, 'order')} by this customer →</Link></p>
                                 )}
                             </div>
                         </Postbox>

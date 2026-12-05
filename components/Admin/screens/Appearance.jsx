@@ -8,6 +8,9 @@ import { useAdmin, useDocumentTitle, useFetch, useQueryState, useUnsavedChanges 
 import { FieldError, Modal, Notice, NoticeArea, PageHeader, Postbox, Spinner, cx, useNotice } from '../ui/core';
 import { ImageField } from '../ui/media';
 
+// v2 answers a 400 with "Validation failed" and puts the reason on the field; show the reason.
+const problemOf = (failure) => Object.values(failure.errors || {})[0] || failure.message;
+
 /* ------------------------------------------------------------------ banners */
 
 function BannerForm({ banner, placements, defaultPlacement, onClose, onSaved }) {
@@ -15,8 +18,8 @@ function BannerForm({ banner, placements, defaultPlacement, onClose, onSaved }) 
     const [form, setForm] = useState({
         placement: banner?.placement || defaultPlacement || placements[0].value,
         title: banner?.title || '',
-        sort_order: banner?.sort_order ?? 0,
-        is_active: banner?.is_active ?? true,
+        sortOrder: banner?.sortOrder ?? 0,
+        isActive: banner?.isActive ?? true,
     });
     const [image, setImage] = useState({ path: banner?.image || null, file: null });
     const [error, setError] = useState(null);
@@ -31,7 +34,7 @@ function BannerForm({ banner, placements, defaultPlacement, onClose, onSaved }) 
         setBusy(true);
         setError(null);
         try {
-            const payload = toPayload({ ...form, sort_order: Number(form.sort_order) || 0 }, { image: image.file });
+            const payload = toPayload({ ...form, sortOrder: Number(form.sortOrder) || 0 }, { image: image.file });
             if (isNew) await api.post('banners', payload);
             else await api.patch(`banners/${banner.id}`, payload);
             onSaved(isNew ? 'Banner added.' : 'Banner updated.');
@@ -65,6 +68,7 @@ function BannerForm({ banner, placements, defaultPlacement, onClose, onSaved }) 
                             <select id="banner-placement" value={form.placement} onChange={(event) => setForm({ ...form, placement: event.target.value })}>
                                 {placements.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                             </select>
+                            <FieldError error={error} field="placement" />
                             <p className="description">Recommended size: {placement?.size}. JPG, PNG or WebP, ideally under 500 KB.</p>
                         </td>
                     </tr>
@@ -79,20 +83,22 @@ function BannerForm({ banner, placements, defaultPlacement, onClose, onSaved }) 
                         <th scope="row"><label htmlFor="banner-title">Title</label></th>
                         <td>
                             <input id="banner-title" type="text" className="regular-text" maxLength={120} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+                            <FieldError error={error} field="title" />
                             <p className="description">For your reference, and the image’s alternative text.</p>
                         </td>
                     </tr>
                     <tr>
                         <th scope="row"><label htmlFor="banner-order">Sort order</label></th>
                         <td>
-                            <input id="banner-order" type="number" min="0" className="small-text" value={form.sort_order} onChange={(event) => setForm({ ...form, sort_order: event.target.value })} />
+                            <input id="banner-order" type="number" min="0" className="small-text" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: event.target.value })} />
+                            <FieldError error={error} field="sortOrder" />
                         </td>
                     </tr>
                     <tr>
                         <th scope="row">Visibility</th>
                         <td>
                             <label>
-                                <input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} /> Show on the home page
+                                <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} /> Show on the home page
                             </label>
                         </td>
                     </tr>
@@ -106,10 +112,11 @@ export const Banners = () => {
     useDocumentTitle('Home Banners');
     const { can, meta } = useAdmin();
     const [query, setQuery] = useQueryState();
-    const { data, error, reload } = useFetch(() => api.get('banners', { per_page: 200 }), []);
+    // api.get resolves to the rows themselves; 100 is the most a page holds.
+    const { data, error, reload } = useFetch(() => api.get('banners', { limit: 100 }), []);
     const [editing, setEditing] = useState(null);
     const [notice, notify, clearNotice] = useNotice();
-    const placements = meta.banner_placements;
+    const placements = meta.bannerPlacements;
     const canChange = can('banners.update');
 
     useEffect(() => {
@@ -121,7 +128,7 @@ export const Banners = () => {
 
     const grouped = useMemo(() => {
         const result = Object.fromEntries(placements.map((item) => [item.value, []]));
-        (data?.data || []).forEach((banner) => result[banner.placement]?.push(banner));
+        (data || []).forEach((banner) => result[banner.placement]?.push(banner));
         return result;
     }, [data, placements]);
 
@@ -140,8 +147,8 @@ export const Banners = () => {
 
     const toggle = async (banner) => {
         try {
-            await api.patch(`banners/${banner.id}`, { is_active: !banner.is_active });
-            notify('success', banner.is_active ? 'Banner hidden.' : 'Banner shown on the home page.');
+            await api.patch(`banners/${banner.id}`, { isActive: !banner.isActive });
+            notify('success', banner.isActive ? 'Banner hidden.' : 'Banner shown on the home page.');
             reload();
         } catch (failure) {
             notify('error', failure.message);
@@ -174,7 +181,7 @@ export const Banners = () => {
                 <div className="wpa-banner-groups">
                     {placements.map((placement) => {
                         const banners = grouped[placement.value];
-                        const firstActive = banners.find((banner) => banner.is_active);
+                        const firstActive = banners.find((banner) => banner.isActive);
                         // Preview in the placement's aspect ratio (width x height from its size).
                         const [width, height] = (placement.size.match(/\d+/g) || [16, 9]).map(Number);
                         const wide = width / height > 4;
@@ -197,7 +204,7 @@ export const Banners = () => {
                                 ) : (
                                     <ul className={cx('wpa-banner-list', placement.multiple && 'is-slider')}>
                                         {banners.map((banner, index) => {
-                                            const live = banner.is_active && (placement.multiple || banner === firstActive);
+                                            const live = banner.isActive && (placement.multiple || banner === firstActive);
                                             return (
                                                 <li key={banner.id} className={cx('wpa-banner', !live && 'is-off', wide && 'is-wide')}>
                                                     <button
@@ -210,14 +217,14 @@ export const Banners = () => {
                                                         <img src={mediaUrl(banner.image)} alt={banner.title} loading="lazy" />
                                                     </button>
                                                     <div className="wpa-banner-meta">
-                                                        <strong>{banner.title || `Banner #${banner.id}`}</strong>
+                                                        <strong>{banner.title || '(no title)'}</strong>
                                                         <span className={cx('wpa-banner-state', live ? 'is-live' : '')}>
-                                                            {live ? 'Live' : banner.is_active ? 'Not shown (only the first banner here is used)' : 'Hidden'}
+                                                            {live ? 'Live' : banner.isActive ? 'Not shown (only the first banner here is used)' : 'Hidden'}
                                                         </span>
                                                         {canChange && (
                                                             <span className="row-actions visible">
                                                                 <button type="button" className="button-link" onClick={() => setEditing({ banner })}>Edit</button> |{' '}
-                                                                <button type="button" className="button-link" onClick={() => toggle(banner)}>{banner.is_active ? 'Hide' : 'Show'}</button>
+                                                                <button type="button" className="button-link" onClick={() => toggle(banner)}>{banner.isActive ? 'Hide' : 'Show'}</button>
                                                                 {banners.length > 1 && (
                                                                     <>
                                                                         {' '}|{' '}
@@ -313,7 +320,8 @@ function MenuItemFields({ fields, item, onChange, prefix }) {
  */
 function MenuEditor({ config, canChange, notify }) {
     const { endpoint, fields, blank, typeLabel } = config;
-    const { data, reload } = useFetch(() => api.get(endpoint, { per_page: 200 }), [endpoint]);
+    // The rows themselves: each list of links holds at most 100.
+    const { data, reload } = useFetch(() => api.get(endpoint, { limit: 100 }), [endpoint]);
     const [items, setItems] = useState(null);
     const [removed, setRemoved] = useState([]);
     const [open, setOpen] = useState({});
@@ -330,7 +338,7 @@ function MenuEditor({ config, canChange, notify }) {
 
     useEffect(() => {
         if (data) {
-            const next = fromServer(data.data);
+            const next = fromServer(data);
             setItems(next);
             setRemoved([]);
             setInitial(JSON.stringify(next));
@@ -386,7 +394,7 @@ function MenuEditor({ config, canChange, notify }) {
             setOpen({});
             reload();
         } catch (failure) {
-            notify('error', failure.message);
+            notify('error', problemOf(failure));
             reload();
         } finally {
             setBusy(false);
@@ -425,12 +433,12 @@ function MenuEditor({ config, canChange, notify }) {
                         {items.length === 0 && <p className="wpa-empty">No items yet. Add some from the left.</p>}
                         <ul className="menu">
                             {items.map((item, index) => (
-                                <li key={item.key} className={cx('menu-item', open[item.key] && 'menu-item-edit-active', !item.is_active && 'is-hidden')}>
+                                <li key={item.key} className={cx('menu-item', open[item.key] && 'menu-item-edit-active', !item.isActive && 'is-hidden')}>
                                     <div className="menu-item-bar">
                                         <div className="menu-item-handle">
                                             <span className="item-title">
                                                 <span className="menu-item-title">{item.title || '(no title)'}</span>
-                                                {!item.is_active && <span className="is-submenu">hidden</span>}
+                                                {!item.isActive && <span className="is-submenu">hidden</span>}
                                                 {!item.id && <span className="is-submenu">not saved</span>}
                                             </span>
                                             <span className="item-controls">
@@ -507,13 +515,13 @@ export const Menus = () => {
             endpoint: 'header-links',
             title: 'Header menu',
             description: 'The links in the bar under the logo. Use a shop path such as /products?category=fashion or /flash-sale, or a full https:// address.',
-            blank: { title: '', url: '/', position: 'left', is_active: true },
+            blank: { title: '', url: '/', position: 'left', isActive: true },
             typeLabel: (item) => `${item.position === 'right' ? 'Right' : 'Left'} side`,
             fields: [
                 { name: 'title', label: 'Navigation Label', required: true, maxLength: 60 },
                 { name: 'url', label: 'URL', required: true, maxLength: 255, placeholder: '/products?category=…' },
-                { name: 'position', label: 'Position', type: 'select', options: meta.header_positions },
-                { name: 'is_active', label: 'Show in the menu', type: 'checkbox' },
+                { name: 'position', label: 'Position', type: 'select', options: meta.headerPositions },
+                { name: 'isActive', label: 'Show in the menu', type: 'checkbox' },
             ],
             perm: 'menus.update',
         },
@@ -521,13 +529,13 @@ export const Menus = () => {
             endpoint: 'footer-links',
             title: 'Footer menu',
             description: 'Links to the shop’s information pages, in the footer’s “Important links” and “About” columns.',
-            blank: { title: '', page: meta.footer_pages[0].value, group: meta.footer_groups[0].value, is_active: true },
-            typeLabel: (item) => meta.footer_groups.find((group) => group.value === item.group)?.label || item.group,
+            blank: { title: '', page: meta.footerPages[0].value, group: meta.footerGroups[0].value, isActive: true },
+            typeLabel: (item) => meta.footerGroups.find((group) => group.value === item.group)?.label || item.group,
             fields: [
                 { name: 'title', label: 'Navigation Label', required: true, maxLength: 60 },
-                { name: 'page', label: 'Page', type: 'select', options: meta.footer_pages },
-                { name: 'group', label: 'Column', type: 'select', options: meta.footer_groups },
-                { name: 'is_active', label: 'Show in the footer', type: 'checkbox' },
+                { name: 'page', label: 'Page', type: 'select', options: meta.footerPages },
+                { name: 'group', label: 'Column', type: 'select', options: meta.footerGroups },
+                { name: 'isActive', label: 'Show in the footer', type: 'checkbox' },
             ],
             perm: 'menus.update',
         },
@@ -535,7 +543,7 @@ export const Menus = () => {
             endpoint: 'social-links',
             title: 'Social links',
             description: 'The social icons in the footer. Use a small square icon and the full profile address.',
-            blank: { title: '', url: 'https://', icon: { path: null, file: null }, is_active: true },
+            blank: { title: '', url: 'https://', icon: { path: null, file: null }, isActive: true },
             typeLabel: (item) => {
                 try {
                     return new URL(item.url).hostname.replace(/^www\./, '');
@@ -547,7 +555,7 @@ export const Menus = () => {
                 { name: 'title', label: 'Name', required: true, maxLength: 60 },
                 { name: 'url', label: 'Profile URL', required: true, placeholder: 'https://facebook.com/yourshop' },
                 { name: 'icon', label: 'Icon', type: 'image' },
-                { name: 'is_active', label: 'Show in the footer', type: 'checkbox' },
+                { name: 'isActive', label: 'Show in the footer', type: 'checkbox' },
             ],
             perm: 'menus.update',
         },
@@ -676,8 +684,8 @@ export const SiteIdentity = () => {
             <SiteSettingsForm
                 notify={notify}
                 fields={[
-                    { name: 'header_logo', label: 'Header logo', type: 'image', help: 'Shown in the top bar. A wide PNG with a transparent background, at least 1000 px wide.' },
-                    { name: 'footer_logo', label: 'Footer logo', type: 'image', help: 'Shown in the footer. Same format as the header logo.' },
+                    { name: 'headerLogo', label: 'Header logo', type: 'image', help: 'Shown in the top bar. A wide PNG with a transparent background, at least 1000 px wide.' },
+                    { name: 'footerLogo', label: 'Footer logo', type: 'image', help: 'Shown in the footer. Same format as the header logo.' },
                 ]}
             />
         </div>

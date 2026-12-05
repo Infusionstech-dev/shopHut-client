@@ -78,22 +78,22 @@ function StoreStatus({ sales, orders, stock }) {
                         <Link href="/admin/analytics?period=month">
                             <DollarOutlined className="status-icon" />
                             <strong title={money(sales.month)}>{money(sales.month)}</strong> sales this month
-                            <span className="status-sub">{plural(sales.month_orders, 'order')}</span>
+                            <span className="status-sub">{plural(sales.monthOrders, 'order')}</span>
                         </Link>
                     </li>
                     <li className="sales-today">
                         <Link href="/admin/analytics?period=today">
                             <CheckCircleOutlined className="status-icon" />
                             <strong>{money(sales.today)}</strong> today
-                            <span className="status-sub">{plural(sales.today_orders, 'order')}</span>
+                            <span className="status-sub">{plural(sales.todayOrders, 'order')}</span>
                         </Link>
                     </li>
                     <li className="best-seller-this-month">
-                        {sales.top_seller ? (
-                            <Link href={`/admin/products/edit?id=${sales.top_seller.product_id}`}>
+                        {sales.topSeller ? (
+                            <Link href={`/admin/products/edit?id=${sales.topSeller.productId}`}>
                                 <GiftOutlined className="status-icon" />
-                                <strong>{sales.top_seller.title}</strong> top seller this month
-                                <span className="status-sub">{plural(sales.top_seller.quantity, 'item')} sold</span>
+                                <strong>{sales.topSeller.title}</strong> top seller this month
+                                <span className="status-sub">{plural(sales.topSeller.quantity, 'item')} sold</span>
                             </Link>
                         ) : (
                             <span className="status-empty">
@@ -112,11 +112,12 @@ function StoreStatus({ sales, orders, stock }) {
                     </Link>
                 </li>
             ))}
-            {sales && sales.unpaid_delivered > 0 && (
+            {/* v2 counts the cash to collect with the orders (orders.view), not the sales. */}
+            {orders && orders.unpaidDelivered > 0 && (
                 <li className="status-cell tone-info wide">
                     <Link href="/admin/orders?status=delivered&paid=0">
                         <DollarOutlined className="status-icon" />
-                        <strong>{plural(sales.unpaid_delivered, 'delivered order')}</strong> not marked as paid yet (cash to collect)
+                        <strong>{plural(orders.unpaidDelivered, 'delivered order')}</strong> not marked as paid yet (cash to collect)
                     </Link>
                 </li>
             )}
@@ -160,11 +161,11 @@ function RecentOrders({ orders }) {
                     <li key={order.id}>
                         <div className="activity-main">
                             <Link href={`/admin/orders/edit?id=${order.id}`} className="activity-title">
-                                #{order.order_number} {order.customer_name}
+                                #{order.orderNumber} {order.customerName}
                             </Link>
-                            <span className="activity-meta">{timeAgo(order.created_at)} · {plural(order.item_count || 0, 'item')}</span>
+                            <span className="activity-meta">{timeAgo(order.createdAt)} · {plural(order.itemCount || 0, 'item')}</span>
                         </div>
-                        <OrderStatus status={order.status_key} />
+                        <OrderStatus status={order.statusKey} label={order.statusLabel} />
                         <span className="activity-amount">{money(order.total)}</span>
                     </li>
                 ))}
@@ -186,9 +187,9 @@ function StockAlerts({ stock }) {
                         <Thumb path={product.image} size={32} />
                         <div className="activity-main">
                             <Link href={`/admin/products/edit?id=${product.id}`} className="activity-title">{product.title}</Link>
-                            <span className="activity-meta">{product.category.path}</span>
+                            <span className="activity-meta">{product.category?.path || 'No category'}</span>
                         </div>
-                        <span className={`stock-mark ${product.stock_status}`}>
+                        <span className={`stock-mark ${product.stockStatus}`}>
                             {product.stock === 0 ? 'Out of stock' : `${product.stock} left`}
                         </span>
                     </li>
@@ -207,10 +208,10 @@ function RecentMessages({ messages }) {
         <>
             <ul className="wpa-activity-list messages">
                 {messages.recent.map((message) => (
-                    <li key={message.id} className={message.is_read ? '' : 'unread'}>
+                    <li key={message.id} className={message.isRead ? '' : 'unread'}>
                         <div className="activity-main">
                             <Link href={`/admin/messages?open=${message.id}`} className="activity-title">{message.subject}</Link>
-                            <span className="activity-meta">From {message.name} · {shortDate(message.created_at)}</span>
+                            <span className="activity-meta">From {message.name} · {shortDate(message.createdAt)}</span>
                             <span className="activity-excerpt">{message.message.slice(0, 110)}{message.message.length > 110 ? '…' : ''}</span>
                         </div>
                     </li>
@@ -274,7 +275,8 @@ const Dashboard = () => {
                                             key: 'sales',
                                             label: 'Sales',
                                             role: 'accent',
-                                            values: chart.map((day) => day.gross_sales),
+                                            // Money is text ("690.00"): the chart needs numbers.
+                                            values: chart.map((day) => Number(day.grossSales)),
                                             tooltipLabel: (index) => `Sales · ${plural(chart[index].orders, 'order')}`,
                                         },
                                     ]}
@@ -283,9 +285,9 @@ const Dashboard = () => {
                                 />
                             </Postbox>
                         )}
-                        {data.recent_orders && (
+                        {data.recentOrders && (
                             <Postbox id="dashboard_recent_orders" title="Recent Orders">
-                                <RecentOrders orders={data.recent_orders} />
+                                <RecentOrders orders={data.recentOrders} />
                             </Postbox>
                         )}
                         {data.stock && (

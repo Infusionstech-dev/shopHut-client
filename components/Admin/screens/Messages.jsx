@@ -8,7 +8,7 @@ import { ListScreen, useListScreen } from '../ui/ListTable';
 import { Modal, Notice, Spinner } from '../ui/core';
 
 const replyLink = (message) =>
-    `mailto:${message.email}?subject=${encodeURIComponent(`Re: ${message.subject}`)}&body=${encodeURIComponent(`\n\n---\nOn ${dateTime(message.created_at)}, ${message.name} wrote:\n${message.message}`)}`;
+    `mailto:${message.email}?subject=${encodeURIComponent(`Re: ${message.subject}`)}&body=${encodeURIComponent(`\n\n---\nOn ${dateTime(message.createdAt)}, ${message.name} wrote:\n${message.message}`)}`;
 
 function MessageModal({ id, onClose, onChanged, canChange, canDelete }) {
     const { data: message, error } = useFetch(() => api.get(`messages/${id}`), [id]);
@@ -19,7 +19,7 @@ function MessageModal({ id, onClose, onChanged, canChange, canDelete }) {
     }, [message]);
 
     const markUnread = async () => {
-        await api.patch(`messages/${id}`, { is_read: false });
+        await api.patch(`messages/${id}`, { isRead: false });
         onChanged();
         onClose();
     };
@@ -51,7 +51,7 @@ function MessageModal({ id, onClose, onChanged, canChange, canDelete }) {
                     <p className="wpa-message-meta">
                         <strong>{message.name}</strong> &lt;<a href={`mailto:${message.email}`}>{message.email}</a>&gt;
                         <br />
-                        <span className="description">Sent {dateTime(message.created_at)} from the Contact page</span>
+                        <span className="description">Sent {dateTime(message.createdAt)} from the Contact page</span>
                     </p>
                     <div className="wpa-message-body">{message.message}</div>
                 </div>
@@ -79,7 +79,7 @@ const Messages = () => {
 
     const setRead = async (message, isRead) => {
         try {
-            await api.patch(`messages/${message.id}`, { is_read: isRead });
+            await api.patch(`messages/${message.id}`, { isRead });
             refreshUser();
             reload();
         } catch (error) {
@@ -125,7 +125,7 @@ const Messages = () => {
                 </>
             ),
         },
-        { key: 'date', label: 'Received', sortable: 'date', firstOrder: 'desc', width: '18%', render: (message) => listDate(message.created_at) },
+        { key: 'date', label: 'Received', sortable: 'date', firstOrder: 'desc', width: '18%', render: (message) => listDate(message.createdAt) },
     ];
 
     return (
@@ -151,13 +151,13 @@ const Messages = () => {
                 columns={columns}
                 emptyMessage={counts.all === 0 ? 'No messages yet. Messages sent from the shop’s Contact page appear here.' : 'No messages found.'}
                 tableProps={{
-                    rowClassName: (message) => (message.is_read ? '' : 'unapproved'),
+                    rowClassName: (message) => (message.isRead ? '' : 'unapproved'),
                     rowActions: (message) => [
                         { label: 'Open', onClick: () => setOpen(message.id), className: 'view' },
                         canChange && {
-                            label: message.is_read ? 'Mark as unread' : 'Mark as read',
-                            onClick: () => setRead(message, !message.is_read),
-                            className: message.is_read ? 'unapprove' : 'approve',
+                            label: message.isRead ? 'Mark as unread' : 'Mark as read',
+                            onClick: () => setRead(message, !message.isRead),
+                            className: message.isRead ? 'unapprove' : 'approve',
                         },
                         { label: 'Reply', href: replyLink(message), plain: true, className: 'reply' },
                         canDelete && { label: 'Delete', onClick: () => remove(message), className: 'trash' },

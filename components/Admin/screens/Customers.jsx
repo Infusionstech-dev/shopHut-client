@@ -41,20 +41,21 @@ export const Customers = () => {
             render: (row) => (
                 <>
                     {row.orders}
-                    {row.cancelled_orders > 0 && <span className="description"> (+{row.cancelled_orders} cancelled)</span>}
+                    {row.cancelledOrders > 0 && <span className="description"> (+{row.cancelledOrders} cancelled)</span>}
                 </>
             ),
         },
-        { key: 'total_spent', label: 'Total spend', sortable: 'total_spent', firstOrder: 'desc', render: (row) => money(row.total_spent) },
-        { key: 'average_order', label: 'AOV', title: 'Average order value', render: (row) => money(row.average_order) },
+        // The column keys stay as they were (saved screen options use them); `sortable` is the API's orderby.
+        { key: 'total_spent', label: 'Total spend', sortable: 'total_spent', firstOrder: 'desc', render: (row) => money(row.totalSpent) },
+        { key: 'average_order', label: 'AOV', title: 'Average order value', render: (row) => money(row.averageOrder) },
         {
             key: 'last_order',
             label: 'Last order',
             sortable: 'last_order',
             firstOrder: 'desc',
-            render: (row) => <time title={dateTime(row.last_order)}>{timeAgo(row.last_order)}</time>,
+            render: (row) => <time title={dateTime(row.lastOrder)}>{timeAgo(row.lastOrder)}</time>,
         },
-        { key: 'first_order', label: 'Customer since', sortable: 'first_order', render: (row) => shortDate(row.first_order) },
+        { key: 'first_order', label: 'Customer since', sortable: 'first_order', render: (row) => shortDate(row.firstOrder) },
     ];
 
     return (
@@ -90,9 +91,9 @@ export const Carts = () => {
                     <strong>Cart …{row.id}</strong>
                     <ul className="cart-products">
                         {row.items.map((item) => (
-                            <li key={`${item.product_id}-${item.options}`}>
+                            <li key={`${item.productId}-${item.options}`}>
                                 <Thumb path={item.image} size={24} />
-                                <Link href={`/admin/products/edit?id=${item.product_id}`}>{item.title}</Link>
+                                <Link href={`/admin/products/edit?id=${item.productId}`}>{item.title}</Link>
                                 {item.options && <span className="description"> ({item.options})</span>} × {item.quantity}
                             </li>
                         ))}

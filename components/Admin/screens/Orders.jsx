@@ -19,11 +19,11 @@ export const NEXT_STEP = {
 
 function OrderPreview({ id, onClose, onStatus, canChange }) {
     const { data: order, error } = useFetch(() => api.get(`orders/${id}`), [id]);
-    const next = order && !order.cancelled ? NEXT_STEP[order.status_key] : null;
+    const next = order && !order.cancelled ? NEXT_STEP[order.statusKey] : null;
 
     return (
         <Modal
-            title={order ? `Order #${order.order_number}` : 'Order'}
+            title={order ? `Order #${order.orderNumber}` : 'Order'}
             onClose={onClose}
             footer={
                 order && (
@@ -43,15 +43,15 @@ function OrderPreview({ id, onClose, onStatus, canChange }) {
             {order && (
                 <>
                     <div className="wc-order-preview-status">
-                        <OrderStatus status={order.status_key} label={order.status_label} />
+                        <OrderStatus status={order.statusKey} label={order.statusLabel} />
                     </div>
                     <div className="wc-order-preview-addresses">
                         <div className="wc-order-preview-address">
                             <h2>Billing details</h2>
                             <p>
-                                {order.customer_name}
+                                {order.customerName}
                                 <br />
-                                {order.address_1}
+                                {order.address1}
                             </p>
                             <strong>Phone</strong>
                             <a href={`tel:${order.phone}`}>{order.phone}</a>
@@ -62,15 +62,15 @@ function OrderPreview({ id, onClose, onStatus, canChange }) {
                                 </>
                             )}
                             <strong>Payment via</strong>
-                            {order.payment_method} — {order.payment_done ? 'paid' : 'not paid yet'}
+                            {order.paymentMethod} — {order.paymentDone ? 'paid' : 'not paid yet'}
                         </div>
                         <div className="wc-order-preview-address">
                             <h2>Shipping details</h2>
-                            <p>{order.shipping_title}</p>
+                            <p>{order.shippingTitle}</p>
                             <strong>Delivery charge</strong>
-                            {money(order.shipping_charge)}
+                            {money(order.shippingCharge)}
                             <strong>Placed</strong>
-                            {dateTime(order.created_at)}
+                            {dateTime(order.createdAt)}
                         </div>
                     </div>
                     <table className="wc-order-preview-table">
@@ -86,26 +86,26 @@ function OrderPreview({ id, onClose, onStatus, canChange }) {
                                 <tr key={item.id}>
                                     <td>
                                         <span className="wpa-flex">
-                                            <Thumb path={item.product_image} size={32} />
+                                            <Thumb path={item.productImage} size={32} />
                                             <span>
-                                                {item.product_title}
+                                                {item.productTitle}
                                                 {item.options && <span className="description"> — {item.options}</span>}
                                             </span>
                                         </span>
                                     </td>
                                     <td className="num">{item.quantity}</td>
-                                    <td className="num">{money(item.line_total)}</td>
+                                    <td className="num">{money(item.lineTotal)}</td>
                                 </tr>
                             ))}
                         </tbody>
                         <tfoot>
                             <tr>
                                 <th colSpan={2} className="num">Delivery</th>
-                                <td className="num">{money(order.shipping_charge)}</td>
+                                <td className="num">{money(order.shippingCharge)}</td>
                             </tr>
-                            {order.discount > 0 && (
+                            {Number(order.discount) > 0 && (
                                 <tr>
-                                    <th colSpan={2} className="num">Coupon ({order.coupon_code})</th>
+                                    <th colSpan={2} className="num">Coupon ({order.couponCode})</th>
                                     <td className="num">−{money(order.discount)}</td>
                                 </tr>
                             )}
@@ -135,7 +135,9 @@ const Orders = () => {
     useDocumentTitle('Orders');
     const { can } = useAdmin();
     const list = useListScreen({ endpoint: 'orders', screen: 'orders', filterKeys: ['month', 'paid', 'phone', 'customer'] });
-    const { query, counts, page, notify, reload } = list;
+    const { query, counts, notify, reload } = list;
+    // The date filter's months: the months that have orders, sent with the list.
+    const months = list.meta?.months;
     const [preview, setPreview] = useState(null);
     const [month, setMonth] = useState(query.month || '');
     const [paid, setPaid] = useState(query.paid || '');
@@ -149,7 +151,7 @@ const Orders = () => {
     const setStatus = async (order, next) => {
         try {
             await api.patch(`orders/${order.id}`, { status: next.status });
-            notify('success', `Order #${order.order_number} marked “${next.label === 'Confirm' ? 'Confirmed' : next.label}”.`);
+            notify('success', `Order #${order.orderNumber} marked “${next.label === 'Confirm' ? 'Confirmed' : next.label}”.`);
             setPreview(null);
             reload();
         } catch (error) {
@@ -159,8 +161,8 @@ const Orders = () => {
 
     const markPaid = async (order) => {
         try {
-            await api.patch(`orders/${order.id}`, { payment_done: true });
-            notify('success', `Order #${order.order_number} marked as paid.`);
+            await api.patch(`orders/${order.id}`, { paymentDone: true });
+            notify('success', `Order #${order.orderNumber} marked as paid.`);
             reload();
         } catch (error) {
             notify('error', error.message);
@@ -181,8 +183,8 @@ const Orders = () => {
                         <span className="screen-reader-text">Preview</span>
                     </button>
                     <Link href={`/admin/orders/edit?id=${order.id}`} className="order-view">
-                        <strong className="order-number">#{order.order_number}</strong>{' '}
-                        <strong className="order-customer">{order.customer_name}</strong>
+                        <strong className="order-number">#{order.orderNumber}</strong>{' '}
+                        <strong className="order-customer">{order.customerName}</strong>
                     </Link>
                 </>
             ),
@@ -192,20 +194,20 @@ const Orders = () => {
             label: 'Date',
             sortable: 'date',
             firstOrder: 'desc',
-            render: (order) => <time dateTime={order.created_at} title={dateTime(order.created_at)}>{timeAgo(order.created_at)}</time>,
+            render: (order) => <time dateTime={order.createdAt} title={dateTime(order.createdAt)}>{timeAgo(order.createdAt)}</time>,
         },
-        { key: 'status', label: 'Status', render: (order) => <OrderStatus status={order.status_key} label={order.status_label} /> },
+        { key: 'status', label: 'Status', render: (order) => <OrderStatus status={order.statusKey} label={order.statusLabel} /> },
         {
             key: 'billing',
             label: 'Billing',
             render: (order) => (
                 <span className="address">
-                    {order.address_1}
-                    <span className="description">{order.phone} · via {order.payment_method}</span>
+                    {order.address1}
+                    <span className="description">{order.phone} · via {order.paymentMethod}</span>
                 </span>
             ),
         },
-        { key: 'shipping', label: 'Ship to', render: (order) => <span className="description">{order.shipping_title}</span> },
+        { key: 'shipping', label: 'Ship to', render: (order) => <span className="description">{order.shippingTitle}</span> },
         {
             key: 'total',
             label: 'Total',
@@ -214,10 +216,10 @@ const Orders = () => {
             render: (order) => (
                 <span className="order-total">
                     <span className="amount">{money(order.total)}</span>
-                    {order.discount > 0 && (
-                        <span className="description block">−{money(order.discount)} with {order.coupon_code}</span>
+                    {Number(order.discount) > 0 && (
+                        <span className="description block">−{money(order.discount)} with {order.couponCode}</span>
                     )}
-                    <span className={`paid-mark ${order.payment_done ? 'is-paid' : ''}`}>{order.payment_done ? 'Paid' : 'Unpaid'}</span>
+                    <span className={`paid-mark ${order.paymentDone ? 'is-paid' : ''}`}>{order.paymentDone ? 'Paid' : 'Unpaid'}</span>
                 </span>
             ),
         },
@@ -226,13 +228,13 @@ const Orders = () => {
             label: 'Actions',
             render: (order) => {
                 if (!canChange || order.cancelled) return null;
-                const next = NEXT_STEP[order.status_key];
+                const next = NEXT_STEP[order.statusKey];
                 return (
                     <span className="wc-action-buttons">
                         {next && (
                             <button type="button" className="button button-small" onClick={() => setStatus(order, next)}>{next.label}</button>
                         )}
-                        {order.status_key === 'delivered' && !order.payment_done && (
+                        {order.statusKey === 'delivered' && !order.paymentDone && (
                             <button type="button" className="button button-small" onClick={() => markPaid(order)}>Mark paid</button>
                         )}
                     </span>
@@ -277,13 +279,13 @@ const Orders = () => {
                 bulkActions={bulkActions}
                 columns={columns}
                 emptyMessage={counts.all === 0 ? 'No orders yet. Orders placed on the storefront appear here.' : 'No orders found.'}
-                tableProps={{ rowClassName: (order) => (order.cancelled ? 'is-cancelled' : order.status_key === 'pending' ? 'is-new' : '') }}
+                tableProps={{ rowClassName: (order) => (order.cancelled ? 'is-cancelled' : order.statusKey === 'pending' ? 'is-new' : '') }}
                 filters={
                     <>
                         <label htmlFor="filter-by-date" className="screen-reader-text">Filter by date</label>
                         <select id="filter-by-date" value={month} onChange={(event) => setMonth(event.target.value)}>
                             <option value="">All dates</option>
-                            {(page?.months || []).map((value) => (
+                            {(months || []).map((value) => (
                                 <option key={value} value={value}>{monthLabel(value)}</option>
                             ))}
                         </select>
