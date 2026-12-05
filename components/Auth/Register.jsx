@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { handleSocialLogin } from './SocialLoginHandler';
+import { apiFormErrors } from '@/utils/helper';
 
 const Register = () => {
     const [form] = Form.useForm();
@@ -47,9 +48,11 @@ const Register = () => {
             // message.error(response?.data?.message)
             // form.resetFields();
         } catch (error) {
-            message.error(
-                error.response?.data?.message || 'Something went wrong. Please try again.'
-            );
+            // "Validation failed" alone does not say what to fix: show each reason under its field
+            // (e.g. "The password is too similar to the name.") and the first one in the toast.
+            const { fields, message: reason } = apiFormErrors(error, ['name', 'email', 'password', 'confirm_password'], { confirmPassword: 'confirm_password' });
+            form.setFields(fields);
+            message.error(reason);
         } finally {
             setLoading(false);
         }
@@ -80,9 +83,9 @@ const Register = () => {
             form.resetFields();
             form2.resetFields();
         } catch (error) {
-            message.error(
-                error.response?.data?.message || 'Something went wrong. Please try again.'
-            );
+            const { fields, message: reason } = apiFormErrors(error, ['code']);
+            form2.setFields(fields);
+            message.error(reason);
         } finally {
             setLoading(false);
         }
@@ -412,7 +415,7 @@ const Register = () => {
                                         columnGap: '7px',
                                     }}
                                 >
-                                    <span>Do not have an account? </span>
+                                    <span>Already have an account? </span>
                                     <Link
                                         href={'/login'}
                                         style={{
