@@ -236,7 +236,8 @@ const ProductEdit = ({ isNew = false }) => {
     const lookups = useLookups('categories', 'brands', 'stores', 'shipping');
     const { data: product, error: loadError } = useFetch(() => (id ? api.get(`products/${id}`) : Promise.resolve(null)), [id]);
     const [form, setForm] = useState(isNew ? BLANK : null);
-    const [image, setImage] = useState({ path: null, file: null });
+    // The main image: the stored path, a picked file, or a link the API downloads on save.
+    const [image, setImage] = useState({ path: null, file: null, link: null });
     const [gallery, setGallery] = useState([]);
     const [snapshot, setSnapshot] = useState(isNew ? JSON.stringify([BLANK, null, []]) : null);
     // The stock the form started from. Orders change the stock while the editor is open.
@@ -261,13 +262,13 @@ const ProductEdit = ({ isNew = false }) => {
         const next = toForm(product);
         const nextGallery = toGallery(product);
         setForm(next);
-        setImage({ path: product.image, file: null });
+        setImage({ path: product.image, file: null, link: null });
         setGallery(nextGallery);
         setStockBase(product.stock);
         setSnapshot(JSON.stringify([next, product.image, nextGallery.map((item) => item.id)]));
     }, [product]);
 
-    const current = form ? JSON.stringify([form, image.file ? 'new-file' : image.path, gallery.map((item) => item.id || item.key)]) : null;
+    const current = form ? JSON.stringify([form, image.file ? 'new-file' : image.link || image.path, gallery.map((item) => item.id || item.key)]) : null;
     const dirty = Boolean(form && snapshot && current !== snapshot);
     useUnsavedChanges(dirty && !busy);
 
@@ -330,7 +331,8 @@ const ProductEdit = ({ isNew = false }) => {
         const stock = Number(form.stock) || 0;
         if (isNew) data.stock = stock;
         else if (stock !== stockBase) Object.assign(data, { stock, originalStock: stockBase });
-        if (!image.file && product?.image && !image.path) data.image = null;
+        if (image.link) data.imageUrl = image.link;
+        else if (!image.file && product?.image && !image.path) data.image = null;
         const uploads = gallery.filter((item) => item.file);
         const payload = toPayload(data, { image: image.file, 'gallery_add[]': uploads.map((item) => item.file) });
 
@@ -353,7 +355,7 @@ const ProductEdit = ({ isNew = false }) => {
             }
             const next = toForm(saved);
             setForm(next);
-            setImage({ path: saved.image, file: null });
+            setImage({ path: saved.image, file: null, link: null });
             const nextGallery = toGallery(saved);
             setGallery(nextGallery);
             setStockBase(saved.stock);
@@ -565,8 +567,10 @@ const ProductEdit = ({ isNew = false }) => {
                                     setLabel="Set product image"
                                     removeLabel="Remove product image"
                                     hint="Square, at least 600 × 600 px. Shown on product cards. Without one, a placeholder is shown."
+                                    allowLink
                                 />
                                 <FieldError error={saveError} field="image" />
+                                <FieldError error={saveError} field="imageUrl" />
                             </Postbox>
 
                             <Postbox id="woocommerce-product-images" title="Product gallery">
