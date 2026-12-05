@@ -50,20 +50,10 @@ const Footer = () => {
                     <div>
                         <h5>Category</h5>
                         {
+                            // Plain text links, like the About column: at 20px the category photos were
+                            // unreadable smudges.
                             commonData?.payment?.map(itm => {
-                                return (
-                                    <span key={itm?.id}>
-                                    <img alt=""
-                                        src={MEDIA_BASE+itm?.image}
-                                        style={{
-                                            width: '20px',
-                                            height: '20px',
-                                            marginRight: '5px'
-                                        }}
-                                    />
-                                    <Link href={`/products?category=${itm?.link?.split('/')[2]}`}>{itm?.title}</Link>
-                                </span>
-                                )
+                                return <Link key={itm?.id} href={`/products?category=${itm?.link?.split('/')[2]}`}>{itm?.title}</Link>
                             })
                         }
                     </div>
