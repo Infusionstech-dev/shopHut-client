@@ -19,15 +19,66 @@ function useObjectUrl(file) {
     return url;
 }
 
+// A link the API can download: a full http(s) address.
+function checkLink(text) {
+    try {
+        const url = new URL(text);
+        if (url.protocol === 'https:' || url.protocol === 'http:') return null;
+    } catch {
+        // Not a URL at all.
+    }
+    return 'Enter a full link starting with https:// or http://';
+}
+
+/** "Or use an image link": a field and a button that hands the link to `onUse`. */
+function LinkForm({ onUse, onCancel }) {
+    const [text, setText] = useState('');
+    const [error, setError] = useState(null);
+    const use = () => {
+        const link = text.trim();
+        const problem = checkLink(link);
+        setError(problem);
+        if (!problem) onUse(link);
+    };
+    return (
+        <div className="wpa-image-link">
+            <label className="screen-reader-text" htmlFor="wpa-image-link-input">Image link</label>
+            <input
+                id="wpa-image-link-input"
+                type="url"
+                className="widefat"
+                placeholder="https://example.com/image.jpg"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                    // Enter would submit the whole product form.
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        use();
+                    }
+                }}
+            />
+            <p>
+                <button type="button" className="button" onClick={use}>Use this link</button>{' '}
+                <button type="button" className="button-link" onClick={onCancel}>Cancel</button>
+            </p>
+            {error && <p className="wpa-field-error">{error}</p>}
+        </div>
+    );
+}
+
 /**
  * One image, as WordPress's "Set featured image" box. `value` is
- * {path, file}: the stored path, and a newly picked file (if any).
+ * {path, file, link}: the stored path, a newly picked file, and (with `allowLink`) a link to an
+ * image on another site, which the API downloads and stores when the record is saved.
  */
-export function ImageField({ value, onChange, setLabel = 'Set image', removeLabel = 'Remove image', hint, previewSize = 'medium' }) {
+export function ImageField({ value, onChange, setLabel = 'Set image', removeLabel = 'Remove image', hint, previewSize = 'medium', allowLink = false }) {
     const input = useRef(null);
     const [error, setError] = useState(null);
+    const [linking, setLinking] = useState(false);
     const fileUrl = useObjectUrl(value.file);
-    const preview = fileUrl || mediaUrl(value.path);
+    // A link is shown from the other site until the save stores a copy.
+    const preview = fileUrl || value.link || mediaUrl(value.path);
 
     const pick = (event) => {
         const file = event.target.files?.[0];
@@ -35,8 +86,22 @@ export function ImageField({ value, onChange, setLabel = 'Set image', removeLabe
         if (!file) return;
         const problem = checkFile(file);
         setError(problem);
-        if (!problem) onChange({ ...value, file });
+        if (!problem) onChange({ ...value, file, link: null });
     };
+
+    const useLink = (link) => {
+        setError(null);
+        setLinking(false);
+        onChange({ ...value, file: null, link });
+    };
+
+    const linkToggle = allowLink && !linking && (
+        <p>
+            <button type="button" className="button-link" onClick={() => setLinking(true)}>
+                {preview ? 'Replace with an image link' : 'Or use an image link'}
+            </button>
+        </p>
+    );
 
     return (
         <div className={`wpa-image-field size-${previewSize}`}>
@@ -45,9 +110,11 @@ export function ImageField({ value, onChange, setLabel = 'Set image', removeLabe
                     <button type="button" className="image-preview" onClick={() => input.current?.click()} title="Replace image">
                         <img src={preview} alt="" />
                     </button>
-                    <p className="howto">Click the image to replace it</p>
+                    <p className="howto">
+                        {value.link ? 'The image from this link is stored with the shop when you save' : 'Click the image to replace it'}
+                    </p>
                     <p>
-                        <button type="button" className="button-link delete-link" onClick={() => onChange({ path: null, file: null })}>
+                        <button type="button" className="button-link delete-link" onClick={() => onChange({ path: null, file: null, link: null })}>
                             {removeLabel}
                         </button>
                     </p>
@@ -57,6 +124,8 @@ export function ImageField({ value, onChange, setLabel = 'Set image', removeLabe
                     <button type="button" className="button-link" onClick={() => input.current?.click()}>{setLabel}</button>
                 </p>
             )}
+            {linkToggle}
+            {linking && <LinkForm onUse={useLink} onCancel={() => setLinking(false)} />}
             {hint && <p className="description">{hint}</p>}
             {error && <p className="wpa-field-error">{error}</p>}
             <input ref={input} type="file" accept="image/*" hidden onChange={pick} />

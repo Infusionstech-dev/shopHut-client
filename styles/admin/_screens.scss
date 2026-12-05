@@ -516,6 +516,22 @@
 
     // Images.
     .wpa-image-field {
+        // "Or use an image link".
+        .wpa-image-link {
+            margin: 8px 0;
+
+            input[type='url'] {
+                width: 100%;
+            }
+
+            p {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin: 8px 0 0;
+            }
+        }
+
         .image-preview {
             display: block;
             max-width: 100%;
