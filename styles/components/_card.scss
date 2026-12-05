@@ -72,7 +72,8 @@
                 flex-shrink: 0;
             }
     
-            & > span:last-child{
+            // The discount badge. Without a discount the price is the last span, and keeps its look.
+            & > span:last-child:not(.product-price){
                 font-size: 11px;
                 background-color: #e5e4e2;
                 padding: 2px 4px;
@@ -160,7 +161,8 @@
                 flex-shrink: 0;
             }
     
-            & > span:last-child{
+            // The discount badge. Without a discount the price is the last span, and keeps its look.
+            & > span:last-child:not(.product-price){
                 font-size: 11px;
                 background-color: #e5e4e2;
                 padding: 2px 4px;

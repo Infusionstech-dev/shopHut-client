@@ -1,7 +1,7 @@
 'use client';
 
 import { MEDIA_BASE } from '@/constant/apiEndpoint';
-import { calculateDiscount } from '@/utils/helper';
+import { calculateDiscount, hasDiscount } from '@/utils/helper';
 import Link from 'next/link';
 import React, { useState } from 'react';
 
@@ -36,9 +36,9 @@ const TopSellingProducts = ({ data }) => {
                                     >{itm?.title}</h5>
 
                                     <div>
-                                        <strike className='strike'>৳{itm?.selling}</strike>
+                                        {hasDiscount(itm?.selling, itm?.offered) && <strike className='strike'>৳{itm?.selling}</strike>}
                                         <span className='product-price'>৳{ itm?.offered}</span>
-                                        <span className='product-custom-badge'>{calculateDiscount(itm?.selling, itm?.offered)}%</span>
+                                        {hasDiscount(itm?.selling, itm?.offered) && <span className='product-custom-badge'>{calculateDiscount(itm?.selling, itm?.offered)}%</span>}
                                     </div>
                                 </div>
                             </div>
