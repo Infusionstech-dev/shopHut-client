@@ -2,7 +2,6 @@
 'use client';
 
 import { createContext, useState, useContext, useEffect } from 'react';
-import { usePathname } from 'next/navigation';
 import axios from 'axios';
 import { message } from 'antd';
 import { API_URL } from '@/constant/apiEndpoint';
@@ -58,8 +57,6 @@ export const useAppContext = () => {
 };
 
 export const AppProvider = ({ children }) => {
-  // The admin panel (/admin) has its own login and data: skip the shop's here.
-  const isAdmin = usePathname()?.startsWith('/admin');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   // false until the first refresh has answered: nothing that depends on who is signed in (the
   // profile page, the sign-in redirect) should act before then.
@@ -151,18 +148,17 @@ export const AppProvider = ({ children }) => {
 
   // Once per page load: the refresh cookie says whether someone is signed in.
   useEffect(() => {
-    if (isAdmin) return;
     refreshSession()
       .then(applyUser)
       .finally(() => setAuthReady(true));
     fetchData();
-  }, [isAdmin]);
+  }, []);
 
   useEffect(() => {
-    if (isAdmin || !authReady) return;
+    if (!authReady) return;
     fetchCartItems();
     fetchWishlist();
-  }, [isLoggedIn, isAdmin, authReady]);
+  }, [isLoggedIn, authReady]);
 
   return (
     <AppContext.Provider

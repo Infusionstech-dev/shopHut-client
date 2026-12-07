@@ -1,8 +1,8 @@
 # Shobhaat frontend
 
-The shop customers use, plus the store's admin panel under `/admin`. Next.js 14 (App Router),
-exported as a static site. The shop uses Ant Design; the admin panel follows the look of the
-WordPress/WooCommerce admin. All data comes from the v2 API in
+The shop customers use. Next.js 14 (App Router), exported as a static site, built with Ant
+Design. The store's admin panel is a separate app,
+[shophut-admin](https://github.com/Infusionstech-dev/shophut-admin). All data comes from the v2 API in
 [`../backend-v2`](../backend-v2/README.md), there's no database here.
 
 ## Requirements
@@ -20,8 +20,8 @@ yarn install
 yarn dev          # http://localhost:5177
 ```
 
-The admin panel is at http://localhost:5177/admin. Log in with a staff account; the first one is
-created with `npm run create-admin` in `backend-v2/`.
+The admin panel runs on its own (http://localhost:5178 in development): see
+[shophut-admin](https://github.com/Infusionstech-dev/shophut-admin).
 
 ## Configuration
 
@@ -64,7 +64,6 @@ changing them.
 | `/login`, `/register`, `/forgot-password` | Accounts | Register and password reset use a 6-digit code sent by email |
 | `/profile?tab=...` | My account | `1` profile and password, `3` vouchers, `4` orders (`&order_id=<id>` for one order), `5` followed stores, `6` wishlist, `7` compare list. Tabs 1, 5, 6 and 7 need a login; orders also work for guests on the same browser |
 | `/page/about`, `contact`, `faq`, `help`, `privacy-policy`, `refund-policy`, `sitemap` | Information pages | The text is in the page files (`app/page/*/page.js`); the contact form posts to the API |
-| `/admin/...` | Admin panel | See [Admin panel](#admin-panel) |
 | `/checkout` | Redirect | Sends old links to `/shipping` |
 
 ## Talking to the backend
@@ -92,50 +91,17 @@ See also [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 ## Admin panel
 
-Lives in the same app under `/admin` and is modelled on the WordPress/WooCommerce admin. How to use
-it: [docs/ADMIN_GUIDE.md](../docs/ADMIN_GUIDE.md). Its API: [docs/ADMIN_API.md](../docs/ADMIN_API.md).
-
-| Route | Screen |
-|---|---|
-| `/admin/login` | Login page (WordPress style) |
-| `/admin` | Dashboard: store status, sales chart, at a glance, recent orders, stock alerts, messages |
-| `/admin/orders`, `/admin/orders/edit?id=`, `/admin/orders/new` | Orders list (status tabs, filters, preview, bulk actions), the order screen and Add Order |
-| `/admin/customers`, `/admin/carts` | Customers grouped by phone number, open carts |
-| `/admin/products`, `/admin/products/new`, `/admin/products/edit?id=` | Products list (Quick Edit, Bulk Edit) and the product editor |
-| `/admin/products/categories`, `brands`, `stores`, `collections` | Categories, brands and stores (`?edit=<id>` opens one), home page collections |
-| `/admin/analytics` (`?tab=stock`) | Sales reports with comparisons, stock report |
-| `/admin/coupons`, `/admin/coupons/new`, `/admin/coupons/edit?id=` | Coupons |
-| `/admin/appearance/banners`, `menus`, `identity` | Home banners, header/footer/social menus, logos |
-| `/admin/messages` | Contact messages |
-| `/admin/users`, `/admin/users/new`, `/admin/users/edit?id=`, `/admin/profile` | Users and roles, your own profile |
-| `/admin/settings` (`?tab=shipping`, `?tab=integration`) | Site title and copyright text, shipping rules, Facebook Pixel |
-
-How the code is organised:
-
-- Routes are in `app/admin/`. `layout.js` loads the admin stylesheet, the `(panel)` route group
-  wraps every screen in `components/Admin/AdminShell.jsx` (login check, top bar, side menu), and
-  `login/` stands on its own. The pages are thin wrappers around `components/Admin/screens/*`, each
-  guarded by the Django permission it needs (`RequirePerm`).
-- `components/Admin/lib/api.js` is a separate axios instance for `NEXT_PUBLIC_API_URL` + `admin/`,
-  so the shop's login token never touches admin requests. Saves that
-  include images are sent as multipart, with the JSON in a `payload` part (`toPayload`).
-- List screens keep their filters, search, sorting and page in the query string
-  (`?status=draft&s=shirt&orderby=title&order=asc&paged=2`), the way WordPress does.
-- The login token is kept as `admin_token` in `localStorage` ("Remember Me") or `sessionStorage`.
-  A `401` sends you back to the login page.
-- Styles are in `styles/admin/`, all scoped to `.wpa`, so the shop's CSS and the admin's don't mix.
-- Shared UI is in `components/Admin/ui/`: list tables (status links, search, bulk actions, sortable
-  columns, row actions, pagination, Screen Options), meta boxes, modals, the classic editor
-  (Visual/Text), image and gallery fields, and the SVG charts.
+The admin panel used to live here under `/admin`. In December 2026 it moved to its own React app,
+[shophut-admin](https://github.com/Infusionstech-dev/shophut-admin) (SH-171), with its own
+address. This site no longer has any `/admin` pages; the new panel redirects old `/admin/...`
+paths to the same screen, so bookmarks only need the new address.
 
 ## Folder structure
 
 ```
 frontend/
   app/                   routes (App Router); layout.js has the site metadata
-    admin/               admin panel routes ((panel)/ screens, login/)
   components/
-    Admin/               admin panel: shell, screens/, ui/, lib/ (API client, hooks, menu)
     Auth/                login, register, forgot password, Google login button
     Home/                home page sections and sliders
     Products/            listing and product page wrappers
@@ -145,7 +111,7 @@ frontend/
   constant/apiEndpoint.js   API_URL, MEDIA_BASE, FRONTEND_URL, NAME
   context/AppContext.js     shared state and the login-token interceptor
   utils/helper.js           price, date, order status and browser-token helpers
-  styles/                   SCSS (styles/admin/ is the admin panel)
+  styles/                   SCSS
   public/                   logo, icons, payment badges
 ```
 

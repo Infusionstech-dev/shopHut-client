@@ -1,8 +1,0 @@
-// The admin panel's styles (WordPress / WooCommerce look), loaded by app/admin/layout.js.
-// Every rule is scoped to .wpa, the admin root, so nothing here touches the storefront.
-@use 'base';
-@use 'forms';
-@use 'layout';
-@use 'tables';
-@use 'screens';
-@use 'woocommerce';
