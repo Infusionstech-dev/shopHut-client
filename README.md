@@ -83,8 +83,8 @@ changing them.
   with `MEDIA_BASE`.
 - Product options: the product page sends the picked values by option title
   (`"options": {"Size": "L"}`) with add to cart and buy now. Cart lines and order items come back
-  with the choice as text (`"Size: L"`), which the cart, checkout, My Orders, the invoice and Track
-  Order show under the product name.
+  with the choice as text (`"Size: L"`), which the cart, checkout, My Orders and Track Order show
+  under the product name.
 - Errors: API errors have a readable `message`, which the pages show with antd's `message`.
 
 See also [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
@@ -95,6 +95,9 @@ The admin panel used to live here under `/admin`. In December 2026 it moved to i
 [shophut-admin](https://github.com/Infusionstech-dev/shophut-admin) (SH-171), with its own
 address. This site no longer has any `/admin` pages; the new panel redirects old `/admin/...`
 paths to the same screen, so bookmarks only need the new address.
+
+Invoices are printed there too, from an order's screen (Order actions > Print invoice, SH-174). The
+shop's My Orders page no longer has a Print button.
 
 ## Folder structure
 
@@ -145,7 +148,7 @@ The old template's contact details are still used in a few places:
 | Detail | Where |
 |---|---|
 | Phone number and address | Contact page (`components/Input/Contact.jsx`) |
-| Phone number, and the address in the QR code | Printed invoice and order QR code (`components/utils/MyOrder.jsx`) |
+| Phone number, and the address in the QR code | Order QR code (`components/utils/MyOrder.jsx`) |
 | WhatsApp number (`8801829003004`) | WhatsApp buttons on the checkout and order pages (`components/utils/ShippingManagement.jsx`, `EasyCheckout.jsx` and `MyOrder.jsx`) |
 | The stores' WhatsApp number | "WhatsApp Us" on product pages. Each store has its own, set in the admin panel (Products > Stores); the demo stores (the backend's `npm run seed`) all have the template's number |
 
