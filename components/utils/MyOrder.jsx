@@ -7,8 +7,8 @@ import Link from 'next/link';
 import { API_URL, MEDIA_BASE, NAME } from '@/constant/apiEndpoint';
 import { Button, Col, Form, Input, message, Modal, QRCode, Row, Spin, Steps, Table } from 'antd';
 import NoProduct from '../common/NoProduct';
-import { CaretLeftOutlined, EnvironmentOutlined, PhoneOutlined, PrinterOutlined, UserOutlined } from '@ant-design/icons';
-import { ORDER_STEPS, escapeHtml, formatDateTime, orderStatusLabel } from '@/utils/helper';
+import { CaretLeftOutlined, EnvironmentOutlined, PhoneOutlined, UserOutlined } from '@ant-design/icons';
+import { ORDER_STEPS, formatDateTime, orderStatusLabel } from '@/utils/helper';
 import { useAppContext } from '@/context/AppContext';
 
 
@@ -33,7 +33,7 @@ const MyOrder = () => {
   const [filterOrderList, setFilterOrderList] = useState('all');
   const [openCancelModal, setOpenCancelModal] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
-  const { commonData, authReady, isLoggedIn } = useAppContext();
+  const { authReady, isLoggedIn } = useAppContext();
 
   useEffect(() => {
     // Order ids are 24 hex characters; anything else in the address goes back to the list.
@@ -168,178 +168,6 @@ const MyOrder = () => {
     }
   };
   
-
-  const handlePrint = () => {
-    if (orderDetails) {
-      const invoiceHTML = `
-    <html>
-  <head>
-    <title>Invoice</title>
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-        line-height: 1.6;
-        padding: 20px;
-      }
-
-      .invoice-container {
-        display: flex;
-        flex-direction: column;
-        border: 1px solid #ddd;
-        padding: 20px;
-        border-radius: 8px;
-      }
-
-      /* Header section */
-      .header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        margin-bottom: 20px;
-      }
-
-      .header-left {
-        text-align: left;
-        width: 30%;
-      }
-
-      .header-middle {
-        text-align: center;
-        width: 40%;
-      }
-
-      .header-right {
-        text-align: right;
-        width: 30%;
-      }
-
-      /* Invoice Details */
-      .invoice-details {
-        margin-bottom: 20px;
-      }
-
-      .invoice-header {
-        font-size: 18px;
-        font-weight: bold;
-        margin-bottom: 10px;
-      }
-
-      .invoice-item {
-        margin-bottom: 10px;
-      }
-
-      /* Product Table */
-      .product-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 20px;
-      }
-
-      .product-table th,
-      .product-table td {
-        border: 1px solid #ddd;
-        padding: 8px;
-        text-align: left;
-      }
-
-      .product-table th {
-        background-color: #f4f4f4;
-      }
-
-      /* Footer */
-      .invoice-footer {
-        margin-top: 20px;
-        text-align: right;
-      }
-
-      .summary-item {
-        margin-top: 5px;
-        font-weight: bold;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="invoice-container">
-      <div class="header">
-        <!-- Left Section: Customer Details -->
-        <div class="header-left">
-          <div><strong>Customer:</strong> ${escapeHtml(orderDetails?.address?.name)}</div>
-          <div><strong>Phone:</strong> ${escapeHtml(orderDetails?.address?.phone)}</div>
-        </div>
-
-        <!-- Middle Section: Logo, Contact Info -->
-        <div class="header-middle">
-          <div><img src="${MEDIA_BASE}${commonData?.siteSetting?.headerLogo}" alt="Logo" style="width: 100px; height: auto;" /></div>
-          <div><strong>Phone:</strong>01313-588800</div>
-        </div>
-
-        <!-- Right Section: Order Details -->
-        <div class="header-right">
-          <div><strong>Order ID:</strong> ${orderDetails?.orderNumber}</div>
-          <div><strong>Total Amount:</strong> ৳${orderTotal(orderDetails)}</div>
-        </div>
-      </div>
-
-      <!-- Product Table -->
-      <div class="invoice-details">
-        <div class="invoice-header">Purchased Products</div>
-        <table class="product-table">
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>Price</th>
-              <th>Quantity</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${orderDetails?.orderedProducts?.map(
-              (item) => `
-              <tr>
-                <td>${escapeHtml(item?.product?.title)}${item?.options ? `<br><small>${escapeHtml(item.options)}</small>` : ''}</td>
-                <td>৳${item?.product?.offered}</td>
-                <td>${item?.quantity}</td>
-                <td>৳${(item?.product?.offered * item?.quantity).toFixed(2)}</td>
-              </tr>
-            `
-            ).join('')}
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Footer Summary -->
-      <div class="invoice-footer">
-        <div class="summary-item"><strong>Subtotal:</strong> ৳${orderDetails?.calculated?.subtotal}</div>
-        <div class="summary-item"><strong>Delivery fee:</strong> ৳${orderDetails?.orderedProducts[0]?.shippingPlace?.price}</div>
-        ${orderDetails?.calculated?.discount > 0 ? `<div class="summary-item"><strong>Coupon (${orderDetails?.calculated?.coupon}):</strong> −৳${orderDetails?.calculated?.discount}</div>` : ''}
-        <div class="summary-item"><strong>Total Amount:</strong> ৳${orderTotal(orderDetails)}</div>
-      </div>
-    </div>
-  </body>
-</html>
-
-      `;
-  
-      const printWindow = window.open('', '_blank');
-      if (printWindow) {
-        printWindow.document.open();
-        printWindow.document.write(invoiceHTML);
-        printWindow.document.close();
-  
-        printWindow.print();
-  
-        printWindow.onafterprint = () => {
-          printWindow.close();
-        };
-  
-        printWindow.onbeforeunload = () => {
-          printWindow.close();
-        };
-      }
-    }
-  };
-    
-
 
   return (
     <>
@@ -517,9 +345,6 @@ const MyOrder = () => {
                     justifyContent: 'flex-end',
                     columnGap: '18px'
                   }}>
-                    <Button icon={<PrinterOutlined/>} onClick={handlePrint}>
-                      Print
-                    </Button>
                     <Button
                       icon={<CaretLeftOutlined />}
                       onClick={() => router.push('/profile?tab=4')}

@@ -95,7 +95,3 @@ export const getLocalToken = () => {
 
   // Sums of prices can pick up floating point noise (0.1 + 0.2); round them for display.
   export const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
-
-  // For text placed in HTML built by hand (the printed invoice).
-  export const escapeHtml = (value) =>
-    String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
