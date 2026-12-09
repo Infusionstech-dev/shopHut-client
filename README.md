@@ -31,7 +31,6 @@ The defaults point at the local backend. To change them, copy `.env.example` to 
 | Variable | Default | Notes |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:5000/api/v1/` | The v2 API (`../backend-v2`) |
-| `NEXT_PUBLIC_MEDIA_URL` | `http://localhost:5000/media/` | Where uploaded images are served: the v2 API's `/media/` in development, the image bucket's public address in production |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:5177` | The shop's own address, used for the canonical URL, link previews, `robots.txt` and the sitemap. Set it for production builds |
 
 `NEXT_PUBLIC_*` values are compiled into the JavaScript, so restart `yarn dev` or rebuild after
@@ -79,8 +78,9 @@ changing them.
 - Shared data: `AppProvider` (`context/AppContext.js`) loads the site settings (logos, menus,
   footer, copyright text), the login state, the cart count and the wishlist, and shares them
   through `useAppContext()`.
-- Images: the API returns relative paths (`products/product-12.svg`) and components prefix them
-  with `MEDIA_BASE`.
+- Images: the API returns full `https://` links (or `/placeholder.svg`, a file in `public/`), and
+  components use them as they are. `MEDIA_BASE` is an empty string, kept so existing
+  `MEDIA_BASE + image` code works.
 - Product options: the product page sends the picked values by option title
   (`"options": {"Size": "L"}`) with add to cart and buy now. Cart lines and order items come back
   with the choice as text (`"Size: L"`), which the cart, checkout, My Orders and Track Order show
