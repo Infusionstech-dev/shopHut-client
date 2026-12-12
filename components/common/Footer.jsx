@@ -16,8 +16,10 @@ const Footer = () => {
                 <div>
                     <img src={commonData?.siteSetting?.footerLogo ? MEDIA_BASE + commonData.siteSetting.footerLogo : '/images/logo.png'} alt="Logo" />
                 </div>
+                {/* Cash on delivery is the only method for now. To show the gateway logos again,
+                    put <img src="/images/payment.svg" alt="payment" /> back here. */}
                 <div className='container'>
-                    <img src="/images/payment.svg" alt="payment" />
+                    <b>Cash on delivery</b>
                 </div>
             </div>
 
